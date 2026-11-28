@@ -8,6 +8,7 @@ Small, free classroom tools built with Claude by a working teacher. There are no
 | Class Behavior Log | `behavior-log/` | The teacher's browser (backup file) |
 | Math Jeopardy: Early Algebra | `jeopardy/early-algebra/` | Scores, in the browser |
 | Math Jeopardy: 7th Grade | `jeopardy/7th-grade/` | Scores, in the browser |
+| Classroom Jeopardy: How to Play (printable rules, linked from both games) | `jeopardy/how-to-play.pdf` | Nothing |
 | Math Check-In (previews and setup guide) | `math-check-in/` | The teacher's own Google Sheet |
 | The +30 Button | `plus30/` | Nothing |
 | Spelling Check-In (plus printable diagnostic packet) | `spelling-check-in/` | The browser on the classroom computer (CSV export) |
