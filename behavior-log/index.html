@@ -46,8 +46,10 @@ h2:first-child{margin-top:0}
 .btn.ghost{background:none;color:var(--accent);border:1px solid var(--line)}
 .btn.danger{background:var(--danger);color:#fff}
 .log{list-style:none;margin:0;padding:0;background:var(--card);border:1px solid var(--line);border-radius:14px}
-.log li{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:10px 12px;border-top:1px solid var(--line)}
+.log li{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto auto;gap:10px;align-items:center;padding:10px 12px;border-top:1px solid var(--line)}
 .log li:first-child{border-top:0}
+.note{display:block;color:var(--mute);font-size:14px;line-height:1.35;margin-top:2px;overflow-wrap:anywhere;white-space:pre-wrap}
+.nb{font-size:17px}
 .log time{color:var(--mute);font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .chip{display:inline-block;padding:2px 10px;border-radius:99px;color:#fff;font-size:13px;font-weight:500;white-space:nowrap}
 .x{background:none;border:0;color:var(--mute);min-width:44px;min-height:44px;border-radius:8px;font-size:20px}
@@ -176,7 +178,7 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
   <div class="sheethead"><div><h3 id="sh-name"></h3><div class="step" id="sh-step"></div></div><button class="x" id="sh-close" aria-label="Close">×</button></div>
   <div class="opts" id="sh-opts"></div>
 </div></div>
-<div class="toast" id="toast"><span id="toast-msg"></span><button id="toast-undo">Undo</button></div>
+<div class="toast" id="toast"><span id="toast-msg"></span><button id="toast-note">✎ Note</button><button id="toast-undo">Undo</button></div>
 
 <script>
 {
@@ -245,11 +247,16 @@ function saveDay(k){
 
 /* ---------- actions ---------- */
 let lastAdded=null;
-function logIt(st,ty,li){
+function logIt(st,ty,li,note){
   const lv=S.levels[li];const now=Date.now();const k=dayKey(now);
   const e={id:rid(),sid:st.id,name:st.name,tid:ty.id,type:ty.label,lid:lv.id,level:lv.label,li,ts:now};
+  if(note)e.note=note;
   (days[k]=days[k]||[]).push(e);saveDay(k);lastAdded={k,id:e.id};
   toast(`${st.name}: ${ty.label} (${lv.label})`);renderToday();renderHistory();
+}
+function setNote(k,id,v){
+  const e=(days[k]||[]).find(x=>x.id===id);if(!e)return;
+  if(v)e.note=v;else delete e.note;saveDay(k);renderToday();renderHistory();
 }
 function removeEntry(k,id){
   if(!days[k])return;gone.add(id);days[k]=days[k].filter(e=>e.id!==id);saveDay(k);renderToday();renderHistory();
@@ -260,19 +267,30 @@ function toast(msg){$('#toast-msg').textContent='Logged · '+msg;$('#toast').cla
 /* ---------- sheet ---------- */
 let cur=null;
 function openSheet(sid){
-  const st=S.students.find(s=>s.id===sid);if(!st)return;cur={st,ty:null};
+  const st=S.students.find(s=>s.id===sid);if(!st)return;cur={st,ty:null,note:'',noteOpen:false};
   $('#scrim').classList.add('open');drawSheet();
 }
+function openNote(k,id){
+  const e=(days[k]||[]).find(x=>x.id===id);if(!e)return;
+  cur={st:{name:e.name},edit:{k,id,e}};$('#scrim').classList.add('open');drawSheet();
+}
+const noteVal=()=>{const t=$('#sh-note');return t?t.value.trim():(cur&&cur.note)||''};
 function drawSheet(){
-  const {st,ty}=cur;$('#sh-name').textContent=st.name;
+  const {st,ty,edit}=cur;$('#sh-name').textContent=st.name;
+  if(edit){
+    $('#sh-step').textContent='Note · '+edit.e.type+' ('+edit.e.level+') · '+fmtT(edit.e.ts);
+    $('#sh-opts').innerHTML=`<textarea id="sh-note" placeholder="What happened?" aria-label="Note">${esc(edit.e.note||'')}</textarea><button class="opt lvl" style="background:var(--accent);color:light-dark(#fff,#10161f)" data-savenote="1">Save note</button>`;
+    $('#sh-note').focus();return;
+  }
   if(!ty){
     $('#sh-step').textContent='Step 1 of 2 · What happened?';
     $('#sh-opts').innerHTML=S.types.length?S.types.map(t=>`<button class="opt" data-ty="${t.id}">${esc(t.label)}</button>`).join(''):'<p class="hint">No infraction types yet. Add some in Class setup.</p>';
   }else{
     $('#sh-step').textContent='Step 2 of 2 · '+ty.label+' · How serious?';
-    $('#sh-opts').innerHTML=S.levels.map((l,i)=>`<button class="opt lvl" style="background:${lc(i)}" data-li="${i}">${esc(l.label)}</button>`).join('')+'<button class="opt" data-back="1">‹ Back to infraction types</button>';
+    $('#sh-opts').innerHTML=(cur.noteOpen?`<textarea id="sh-note" placeholder="Note (optional) — then tap a level to save" aria-label="Note">${esc(cur.note||'')}</textarea>`:'<button class="opt" data-addnote="1">✎ Add a note (optional)</button>')+S.levels.map((l,i)=>`<button class="opt lvl" style="background:${lc(i)}" data-li="${i}">${esc(l.label)}</button>`).join('')+'<button class="opt" data-back="1">‹ Back to infraction types</button>';
+    if(cur.noteOpen){$('#sh-note').focus();return}
   }
-  const f=$('#sh-opts button');f&&f.focus();
+  const f=$('#sh-opts .lvl')||$('#sh-opts button');f&&f.focus();
 }
 const closeSheet=()=>{$('#scrim').classList.remove('open');cur=null};
 
@@ -293,7 +311,7 @@ function renderToday(){
       return `<button class="kid" data-sid="${s.id}" aria-label="${esc(s.name)}, ${mine.length} today"><b>${esc(s.name)}</b><span class="dots">${mine.map(e=>`<i class="dot" style="background:${lc(e.li)}" title="${esc(e.type)} · ${esc(e.level)}"></i>`).join('')}</span></button>`}).join('');
   }
   const k=dayKey();
-  $('#todaylog').innerHTML=te.length?`<ul class="log">${te.map(e=>`<li><time>${fmtT(e.ts)}</time><span><b style="font-weight:600">${esc(e.name)}</b> · ${esc(e.type)}</span><span class="chip" style="background:${lc(e.li)}">${esc(e.level)}</span><button class="x" data-del="${k}|${e.id}" aria-label="Delete entry">×</button></li>`).join('')}</ul>`:'<p class="hint">Nothing logged yet today.</p>';
+  $('#todaylog').innerHTML=te.length?`<ul class="log">${te.map(e=>`<li><time>${fmtT(e.ts)}</time><span><b style="font-weight:600">${esc(e.name)}</b> · ${esc(e.type)}${e.note?`<span class="note">${esc(e.note)}</span>`:''}</span><span class="chip" style="background:${lc(e.li)}">${esc(e.level)}</span><button class="x nb" data-note="${k}|${e.id}" aria-label="${e.note?'Edit':'Add'} note" title="${e.note?'Edit':'Add'} note">✎</button><button class="x" data-del="${k}|${e.id}" aria-label="Delete entry">×</button></li>`).join('')}</ul>`:'<p class="hint">Nothing logged yet today.</p>';
 }
 function filtered(){
   const r=$('#f-range').value, sf=$('#f-student').value, tf=$('#f-type').value;
@@ -324,8 +342,8 @@ function renderHistory(){
   const legend=`<div class="legend">${S.levels.map((l,i)=>`<span><i class="dot" style="background:${lc(i)}"></i>${esc(l.label)}</span>`).join('')}</div>`;
   $('#hist').innerHTML=`<p class="hint" style="font-size:16px;color:var(--ink)"><b>${list.length}</b> infraction${list.length===1?'':'s'} · <b>${bs.length}</b> student${bs.length===1?'':'s'}</p>
   <div class="cols"><div class="panel"><h3>By student</h3>${legend}${barRows(bs,bs[0].n)}</div><div class="panel"><h3>By infraction type</h3>${legend}${barRows(bt,bt[0].n)}</div></div>
-  <div class="tablewrap"><table class="stack"><thead><tr><th>Date</th><th>Time</th><th>Student</th><th>Infraction</th><th>Level</th><th></th></tr></thead><tbody>
-  ${list.map(e=>`<tr><td class="t">${fmtD(e.ts)}</td><td class="t">${fmtT(e.ts)}</td><td>${esc(e.name)}</td><td>${esc(e.type)}</td><td><span class="chip" style="background:${lc(e.li)}">${esc(e.level)}</span></td><td><button class="x" data-del="${e.k}|${e.id}" aria-label="Delete entry">×</button></td></tr>`).join('')}
+  <div class="tablewrap"><table class="stack"><thead><tr><th>Date</th><th>Time</th><th>Student</th><th>Infraction</th><th>Level</th><th>Note</th><th></th></tr></thead><tbody>
+  ${list.map(e=>`<tr><td class="t">${fmtD(e.ts)}</td><td class="t">${fmtT(e.ts)}</td><td>${esc(e.name)}</td><td>${esc(e.type)}</td><td><span class="chip" style="background:${lc(e.li)}">${esc(e.level)}</span></td><td style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(e.note||'')}</td><td style="white-space:nowrap"><button class="x nb" data-note="${e.k}|${e.id}" aria-label="${e.note?'Edit':'Add'} note">✎</button><button class="x" data-del="${e.k}|${e.id}" aria-label="Delete entry">×</button></td></tr>`).join('')}
   </tbody></table></div>`;
 }
 function editList(arr,kind,withSw){
@@ -349,6 +367,7 @@ document.querySelector('nav').addEventListener('click',e=>{const b=e.target.clos
 document.addEventListener('click',e=>{
   const g=e.target.closest('[data-goto]');if(g)show(g.dataset.goto);
   const k=e.target.closest('.kid');if(k)openSheet(k.dataset.sid);
+  const nb=e.target.closest('[data-note]');if(nb){const [nk,nid]=nb.dataset.note.split('|');openNote(nk,nid)}
   const d=e.target.closest('[data-del]');
   if(d){if(!d.classList.contains('armed')){d.classList.add('armed');d.textContent='Delete';setTimeout(()=>{if(d.isConnected){d.classList.remove('armed');d.textContent='×'}},3000)}else{const [dk,id]=d.dataset.del.split('|');removeEntry(dk,id)}}
   const r=e.target.closest('[data-rm]');
@@ -357,18 +376,21 @@ document.addEventListener('click',e=>{
 });
 $('#sh-opts').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||!cur)return;
-  if(b.dataset.back){cur.ty=null;drawSheet();return}
+  if(b.dataset.savenote){const {k,id}=cur.edit;const v=noteVal();closeSheet();setNote(k,id,v);return}
+  if(b.dataset.addnote){cur.noteOpen=true;drawSheet();return}
+  if(b.dataset.back){cur.note=noteVal();cur.ty=null;drawSheet();return}
   if(b.dataset.ty){cur.ty=S.types.find(t=>t.id===b.dataset.ty);drawSheet();return}
-  if(b.dataset.li!=null){const {st,ty}=cur;closeSheet();logIt(st,ty,+b.dataset.li)}
+  if(b.dataset.li!=null){const {st,ty}=cur;const note=noteVal();closeSheet();logIt(st,ty,+b.dataset.li,note)}
 });
 $('#sh-close').addEventListener('click',closeSheet);
 $('#scrim').addEventListener('click',e=>{if(e.target.id==='scrim')closeSheet()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&cur)closeSheet()});
+$('#toast-note').addEventListener('click',()=>{$('#toast').classList.remove('show');if(lastAdded)openNote(lastAdded.k,lastAdded.id)});
 $('#toast-undo').addEventListener('click',()=>{if(lastAdded){removeEntry(lastAdded.k,lastAdded.id);lastAdded=null}$('#toast').classList.remove('show')});
 for(const id of ['#f-range','#f-student','#f-type'])$(id).addEventListener('change',renderHistory);
 $('#copycsv').addEventListener('click',async()=>{
   const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
-  const csv=['Date,Time,Student,Infraction,Level',...filtered().map(e=>[dayKey(e.ts),fmtT(e.ts),e.name,e.type,e.level].map(q).join(','))].join('\n');
+  const csv=['Date,Time,Student,Infraction,Level,Note',...filtered().map(e=>[dayKey(e.ts),fmtT(e.ts),e.name,e.type,e.level,e.note||''].map(q).join(','))].join('\n');
   try{await navigator.clipboard.writeText(csv);$('#copycsv').textContent='Copied ✓';setTimeout(()=>$('#copycsv').textContent='Copy as CSV',2000);$('#copywrap').hidden=true}
   catch(err){$('#copybox').value=csv;$('#copywrap').hidden=false;$('#copybox').select()}
 });
@@ -541,7 +563,7 @@ function buildWorkbook(list,start,end){
   list=list.slice().sort((a,b)=>a.ts-b.ts);
   const H=a=>a.map(v=>({v,s:1})),levels=S.levels.map(l=>l.label);const nl=levels.length;
   const dl=dayList(start,end,list),li=e=>Math.min(e.li,nl-1);
-  const recs=[H(['Date','Day','Time','Student','Infraction','Level','Level number']),...list.map(e=>[{v:serial(e.ts),s:2},WD[new Date(e.ts).getDay()],{v:tfrac(e.ts),s:3},e.name,e.type,e.level,e.li+1])];
+  const recs=[H(['Date','Day','Time','Student','Infraction','Level','Level number','Note']),...list.map(e=>[{v:serial(e.ts),s:2},WD[new Date(e.ts).getDay()],{v:tfrac(e.ts),s:3},e.name,e.type,e.level,e.li+1,e.note||''])];
   const per=new Map(dl.map(k=>[k,{n:0,byL:Array(nl).fill(0)}]));for(const e of list){const p=per.get(dayKey(e.ts));p.n++;p.byL[li(e)]++}
   const daily=[H(['Date','Day','Total',...levels]),...dl.map(k=>{const d=keyDate(k),p=per.get(k);return [{v:serial(d),s:2},WD[d.getDay()],p.n,...p.byL]})];
   const names=new Map();for(const e of list)if(!names.has(e.sid))names.set(e.sid,e.name);
@@ -562,7 +584,7 @@ function buildWorkbook(list,start,end){
     {name:'By student per day',rows:byStud,widths:[16,7,...ids.map(()=>14),11]},
     {name:'Student summary',rows:summ,widths:[22,8,...levels.map(()=>11),18,20,26,14,16],filter:true},
     {name:'Time and weekday',rows:pat,widths:[14,12,3,14,12,12,15]},
-    {name:'All records',rows:recs,widths:[16,7,11,22,24,12,13],filter:true},
+    {name:'All records',rows:recs,widths:[16,7,11,22,24,12,13,50],filter:true},
   ]);
 }
 function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
