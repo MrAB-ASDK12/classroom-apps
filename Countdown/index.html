@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Countdown Numbers Challenge</title>
+<style>
+  :root{
+    --bg:#0b1630; --panel:#13234a; --panel2:#1a2f5f; --line:#2b4a8a;
+    --tile:#1f55c9; --tile-edge:#5d8cff; --red:#d62839; --red-edge:#ff7a85;
+    --gold:#ffc93c; --ink:#f4f7ff; --muted:#a9b8dd; --green:#2fbf71;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  button{font:inherit;cursor:pointer}
+  header{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:12px 20px;background:#08102a;border-bottom:1px solid var(--line)}
+  header h1{font-size:22px;margin:0 12px 0 0;letter-spacing:.5px}
+  header h1 span{color:var(--gold)}
+  .date{color:var(--muted);font-size:14px}
+  .spacer{flex:1}
+  select,input,textarea{font:inherit;background:#0d1a3a;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+  .btn{background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 14px}
+  .btn:hover{border-color:var(--tile-edge)}
+  .btn.primary{background:var(--tile);border-color:var(--tile-edge);font-weight:700}
+  .btn.gold{background:var(--gold);color:#1b1400;border-color:#ffe08a;font-weight:800}
+  .btn:disabled{opacity:.4;cursor:default}
+  .tabs .btn.on{background:var(--gold);color:#1b1400;border-color:#ffe08a;font-weight:700}
+
+  /* PLAY */
+  #play{display:grid;grid-template-columns:minmax(320px,420px) minmax(420px,1fr) minmax(280px,380px);gap:18px;padding:18px 20px;align-items:start}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px}
+  .video iframe{width:100%;height:720px;border:0;border-radius:12px;background:#fff}
+  .video .under{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-top:8px;gap:8px}
+  .video a{color:var(--tile-edge)}
+  .caption{font-size:13px;color:var(--muted);margin:0 0 10px}
+
+  .top-row{display:flex;gap:18px;align-items:center;justify-content:center;margin-bottom:18px}
+  .target{min-width:230px;text-align:center;background:#06091a;border:3px solid var(--gold);border-radius:14px;padding:10px 18px}
+  .target .lbl{font-size:12px;letter-spacing:3px;color:var(--gold);text-transform:uppercase}
+  .target .val{font-size:78px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--gold);line-height:1.05;text-shadow:0 0 18px rgba(255,201,60,.45)}
+  .clock{width:120px;height:120px;position:relative;cursor:pointer}
+  .clock svg{width:100%;height:100%}
+  .clock .t{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:800;font-variant-numeric:tabular-nums}
+  .clock .hint{position:absolute;bottom:-20px;width:100%;text-align:center;font-size:11px;color:var(--muted)}
+
+  .tiles{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin:8px 0 6px}
+  .tile{aspect-ratio:1/1.05;display:flex;align-items:center;justify-content:center;border-radius:12px;font-size:44px;font-weight:800;font-variant-numeric:tabular-nums;
+        background:linear-gradient(180deg,#2a65e0,var(--tile));border:3px solid var(--tile-edge);box-shadow:0 6px 0 #0f2f7a;transition:all .25s}
+  .tile.hidden{background:repeating-linear-gradient(45deg,#18306a,#18306a 8px,#14295c 8px,#14295c 16px);border-color:#2b4a8a;color:transparent;box-shadow:0 6px 0 #0a1a40}
+  .tile.used{background:linear-gradient(180deg,#e63a4a,var(--red));border-color:var(--red-edge);box-shadow:0 6px 0 #7a0f19}
+  .tile.pop{animation:pop .35s ease}
+  @keyframes pop{0%{transform:scale(.6)}70%{transform:scale(1.12)}100%{transform:scale(1)}}
+  .tile.big{font-size:34px}
+  .working-wrap{min-height:64px;margin-top:14px}
+  .working-wrap .lbl{font-size:12px;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-bottom:6px}
+  .working{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{min-width:64px;padding:8px 12px;text-align:center;border-radius:10px;font-size:26px;font-weight:800;background:#0e5a3b;border:2px solid var(--green);font-variant-numeric:tabular-nums;transition:all .25s}
+  .chip.used{background:var(--red);border-color:var(--red-edge)}
+
+  .controls{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;align-items:center}
+  .controls .next{flex:1;min-width:220px;font-size:20px;padding:14px}
+  .status{margin-top:10px;font-size:14px;color:var(--muted);min-height:20px}
+  .keys{font-size:12px;color:var(--muted);margin-top:6px}
+  kbd{background:#0d1a3a;border:1px solid var(--line);border-radius:4px;padding:0 5px;font-size:11px}
+  .notset{padding:28px;text-align:center;color:var(--muted);font-size:18px;line-height:1.5}
+
+  .gotit{margin-top:16px;border:3px solid var(--gold);border-radius:16px;padding:14px;background:#221a05}
+  .gotit h2{margin:0 0 4px;color:var(--gold);font-size:28px}
+  .gotit .sub{margin:0 0 10px;font-size:16px}
+  .class-timer{font-size:40px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--gold)}
+  .timer-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+  .ws-tiles{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+  .ws-tile{min-width:70px;padding:10px 12px;border-radius:10px;font-size:28px;font-weight:800;background:var(--tile);border:3px solid var(--tile-edge);color:#fff;font-variant-numeric:tabular-nums}
+  .ws-tile.sel{background:var(--gold);color:#1b1400;border-color:#fff}
+  .ws-tile.new{background:#0e5a3b;border-color:var(--green)}
+  .ws-tile:disabled{opacity:.25}
+  .ops{display:flex;gap:8px;margin:6px 0}
+  .op{width:58px;height:50px;font-size:28px;font-weight:800;border-radius:10px;background:#0d1a3a;color:var(--ink);border:2px solid var(--line)}
+  .op.sel{background:var(--gold);color:#1b1400;border-color:#fff}
+  .ws-lines{font-size:18px;margin:6px 0 0;padding-left:22px}
+  .ws-best{font-size:15px;color:var(--muted);margin-top:6px}
+
+  .proof h2{margin:0 0 4px;font-size:20px}
+  .proof .sub{font-size:13px;color:var(--muted);margin:0 0 12px}
+  .proof ol{margin:0;padding:0;list-style:none;counter-reset:p}
+  .proof li{counter-increment:p;display:flex;gap:12px;align-items:baseline;padding:10px 6px;border-bottom:1px dashed var(--line);font-size:30px;font-weight:700;font-variant-numeric:tabular-nums;animation:slide .35s ease}
+  .proof li::before{content:"(" counter(p) ")";font-size:15px;color:var(--muted);min-width:30px}
+  .proof li .res{color:var(--green)}
+  @keyframes slide{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:none}}
+  .verdict{margin-top:14px;padding:14px;border-radius:12px;font-size:22px;font-weight:800;text-align:center}
+  .verdict.win{background:#0e5a3b;border:2px solid var(--green)}
+  .verdict.near{background:#4a3a06;border:2px solid var(--gold)}
+  .proof .empty{color:var(--muted);font-size:15px;padding:10px 0}
+
+  /* SETUP */
+  #setup{display:grid;grid-template-columns:300px minmax(320px,420px) 1fr;gap:18px;padding:18px 20px;align-items:start}
+  .vlist{max-height:calc(100vh - 140px);overflow:auto;padding:8px}
+  .vitem{display:flex;gap:10px;align-items:flex-start;padding:9px 10px;border-radius:10px;cursor:pointer;border:1px solid transparent;font-size:13px}
+  .vitem:hover{background:var(--panel2)}
+  .vitem.on{background:var(--panel2);border-color:var(--tile-edge)}
+  .vitem .dot{flex:none;width:34px;height:22px;border-radius:6px!important;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;background:#0d1a3a;border:1px solid var(--line)}
+  .vitem .dot.ok{background:var(--green);border-color:var(--green)}
+  .vitem .dot.bad{background:var(--red);border-color:var(--red)}
+  .vitem small{color:var(--muted);display:block}
+  .form h3{margin:0 0 10px}
+  .form label{display:block;font-size:13px;color:var(--muted);margin:12px 0 6px}
+  .nums{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+  .nums input{text-align:center;font-size:22px;font-weight:700;padding:8px 2px;width:100%}
+  #fTarget{font-size:24px;font-weight:700;width:140px;text-align:center}
+  #fSteps{width:100%;min-height:170px;font-size:20px;font-family:ui-monospace,Menlo,Consolas,monospace}
+  #fNotes{width:100%;min-height:50px}
+  .check{margin-top:12px;font-size:15px}
+  .check div{padding:3px 0}
+  .ok{color:var(--green)} .err{color:#ff8a94} .muted{color:var(--muted)}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
+  .help{font-size:14px;color:var(--muted);line-height:1.55}
+  .help b{color:var(--ink)}
+  .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--green);color:#fff;padding:10px 18px;border-radius:10px;font-weight:700;opacity:0;transition:opacity .3s;pointer-events:none}
+  .toast.show{opacity:1}
+  [hidden]{display:none!important}
+
+  @media (max-width:1250px){
+    #play{grid-template-columns:minmax(300px,400px) 1fr}
+    .proof{grid-column:1 / -1}
+    #setup{grid-template-columns:260px 1fr}
+    #setup .svideo{display:none}
+  }
+  @media (max-width:800px){
+    #play{grid-template-columns:1fr}
+    .tile{font-size:30px}
+    .target .val{font-size:56px}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Countdown <span>Numbers Challenge</span></h1>
+  <div class="date" id="dateLbl"></div>
+  <div class="spacer"></div>
+  <label class="date" for="pick">Video:</label>
+  <select id="pick"></select>
+  <button class="btn" id="todayBtn" title="Go back to today's video">Today</button>
+  <div class="tabs">
+    <button class="btn on" id="tabPlay">Play</button>
+    <button class="btn" id="tabSetup">Setup</button>
+  </div>
+</header>
+
+<!-- ===================== PLAY ===================== -->
+<main id="play">
+  <section class="card video">
+    <p class="caption" id="vCaption"></p>
+    <iframe id="ig" title="Instagram video" allowtransparency="true" allow="autoplay; encrypted-media; fullscreen" scrolling="no"></iframe>
+    <div class="under"><span>Play and pause the video yourself.</span><a id="igLink" target="_blank" rel="noopener">Open on Instagram ↗</a></div>
+  </section>
+
+  <section class="card board">
+    <div id="notSet" class="notset" hidden>
+      This video hasn't been set up yet.<br>
+      Click <b>Setup</b> (top right) to type in its six numbers, the target, and Acer's working.
+    </div>
+    <div id="boardInner">
+      <div class="top-row">
+        <div class="target"><div class="lbl">Target</div><div class="val" id="target">???</div></div>
+        <div class="clock" id="clock" title="Start the 30-second clock (C)">
+          <svg viewBox="0 0 120 120">
+            <circle cx="60" cy="60" r="54" fill="#06091a" stroke="#2b4a8a" stroke-width="4"/>
+            <path id="clockSweep" fill="rgba(255,201,60,.35)" d=""/>
+            <line id="clockHand" x1="60" y1="60" x2="60" y2="12" stroke="#ffc93c" stroke-width="4" stroke-linecap="round"/>
+            <circle cx="60" cy="60" r="5" fill="#ffc93c"/>
+          </svg>
+          <div class="t" id="clockT"></div>
+          <div class="hint">30 sec clock</div>
+        </div>
+      </div>
+
+      <div class="tiles" id="tiles"></div>
+
+      <div class="working-wrap" id="workingWrap" hidden>
+        <div class="lbl">Numbers Acer has made</div>
+        <div class="working" id="working"></div>
+      </div>
+
+      <div class="gotit" id="gotit" hidden>
+        <h2>“I got it!” — ⏸ Pause the video!</h2>
+        <p class="sub">Your turn, class. Can you reach the target before we watch Acer's answer?</p>
+        <div class="timer-row">
+          <div class="class-timer" id="classTimer">2:00</div>
+          <select id="classLen" title="How long the class gets">
+            <option value="30">30 sec</option><option value="60">1 min</option>
+            <option value="120" selected>2 min</option><option value="180">3 min</option>
+            <option value="300">5 min</option><option value="0">No timer</option>
+          </select>
+          <button class="btn" id="classStart">Start</button>
+          <button class="btn" id="classPause">Pause</button>
+        </div>
+        <div class="muted" style="font-size:14px">Class working: tap a number, an operation, then another number.</div>
+        <div class="ws-tiles" id="wsTiles"></div>
+        <div class="ops" id="ops">
+          <button class="op" data-op="+">+</button><button class="op" data-op="−">−</button>
+          <button class="op" data-op="×">×</button><button class="op" data-op="÷">÷</button>
+          <span class="spacer"></span>
+          <button class="btn" id="wsUndo">Undo</button><button class="btn" id="wsReset">Start over</button>
+        </div>
+        <ol class="ws-lines" id="wsLines"></ol>
+        <div class="ws-best" id="wsBest"></div>
+      </div>
+
+      <div class="controls">
+        <button class="btn" id="backBtn" title="Back (←)">◀ Back</button>
+        <button class="btn primary next" id="nextBtn">Next</button>
+        <button class="btn gold" id="gotBtn" title="He says “I got it!” (G)">I got it!</button>
+        <button class="btn" id="restartBtn" title="Start this video over (R)">↺ Restart</button>
+      </div>
+      <div class="status" id="status"></div>
+      <div class="keys"><kbd>Space</kbd>/<kbd>→</kbd> next &nbsp; <kbd>←</kbd> back &nbsp; <kbd>G</kbd> “I got it!” &nbsp; <kbd>C</kbd> 30-sec clock &nbsp; <kbd>R</kbd> restart &nbsp;·&nbsp; After clicking inside the video, click the board again before using the keys.</div>
+    </div>
+  </section>
+
+  <section class="card proof">
+    <h2>Acer's working</h2>
+    <p class="sub">Each step appears as he explains it.</p>
+    <ol id="proof"></ol>
+    <div class="empty" id="proofEmpty">Nothing yet. His steps will appear here after the class has had a go.</div>
+    <div id="verdict"></div>
+  </section>
+</main>
+
+<!-- ===================== SETUP ===================== -->
+<main id="setup" hidden>
+  <section class="card vlist" id="vlist"></section>
+
+  <section class="card svideo video">
+    <p class="caption" id="sCaption"></p>
+    <iframe id="sig" title="Instagram video" allowtransparency="true" allow="autoplay; encrypted-media; fullscreen" scrolling="no"></iframe>
+    <div class="under"><span></span><a id="sLink" target="_blank" rel="noopener">Open on Instagram ↗</a></div>
+  </section>
+
+  <section class="card form">
+    <h3 id="fTitle">Set up a video</h3>
+    <label>The six numbers (in the order they're revealed)</label>
+    <div class="nums" id="fNums"></div>
+    <label for="fTarget">Target</label>
+    <input id="fTarget" type="number" min="1" max="999" inputmode="numeric">
+    <label for="fSteps">Acer's working: one step per line, written like <b>75 × 4 = 300</b> (you can type x or * for ×, / for ÷)</label>
+    <textarea id="fSteps" spellcheck="false" placeholder="75 x 4 = 300&#10;300 + 7 = 307"></textarea>
+    <label for="fNotes">Notes (optional, only you see these)</label>
+    <textarea id="fNotes"></textarea>
+    <div class="check" id="fCheck"></div>
+    <div class="row">
+      <button class="btn primary" id="fSave">Save this video</button>
+      <button class="btn" id="fPlay">Save &amp; play it</button>
+      <button class="btn" id="fClear">Clear</button>
+    </div>
+    <hr style="border:0;border-top:1px solid var(--line);margin:20px 0">
+    <div class="help">
+      <b>Saving:</b> what you save stays in this browser on this computer. To use it on other computers (or on your GitHub site),
+      click <b>Download data file</b> and upload <b>countdown-data.json</b> into the same folder as this page.
+      <div class="row">
+        <button class="btn" id="exportBtn">Download data file</button>
+        <label class="btn" for="importFile" style="margin:0">Load data file…</label>
+        <input type="file" id="importFile" accept=".json,application/json" hidden>
+      </div>
+      <p><b>Today's video</b> rotates through the videos you've set up, one per day. The same video shows all day on every computer.</p>
+    </div>
+  </section>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============ The Countdown videos (from Clip Shelf, Countdown board) ============ */
+const VIDEOS = [
+  {code:"1-1", id:"DSN1eUqCEmw", cap:"Rachel Riley sent Acer his own Countdown challenge ❤️"},
+  {code:"2-1", id:"Dcg7rtGosQA", cap:"One large / Let's see what we get / This time"},
+  {code:"3-1", id:"De-CJFCo7Gq", cap:"Next one! 3 large 3 small"},
+  {code:"4-1", id:"DfzuCp-IFNU", cap:"First one / New week / U ready for it"},
+  {code:"4-2", id:"Dfzx5G8IpRF", cap:"2 large 4 small / Are you ready for it"},
+  {code:"4-3", id:"Dfz0UUho2yh", cap:"1 large 5 small / And they areeeeee"},
+  {code:"4-4", id:"Dfz18o4IJ1h", cap:"Last one of the day / 2 large"},
+  {code:"5-1", id:"Df2n8d-IXJV", cap:"First one of the day! / Easy one for Acer"},
+  {code:"5-2", id:"Df2peKMIU9B", cap:"1 large 5 small / Are you ready for it"},
+  {code:"5-3", id:"Df2saUdo_hx", cap:"Last one of the day!"},
+  {code:"6-1", id:"Df47NlXoXdg", cap:"First one of the day / Who's ready for it"},
+  {code:"6-2", id:"Df49G-nIYXh", cap:"They didn't do it! / Can you? Acer smashed it 💥"},
+  {code:"6-3", id:"Df4-7u4oVJW", cap:"Next one then! / Are you ready for it"},
+  {code:"6-4", id:"Df5Ahy2ICtR", cap:"Last one of the day / Can he do it again?"},
+  {code:"7-1", id:"Df7gP1kor_8", cap:"Maths challenge / Can you hit the target"},
+  {code:"7-2", id:"Df7hkNNoQkQ", cap:"Come on then / Batman next one"},
+  {code:"7-3", id:"Df7ji0Loupm", cap:"Batman next one"},
+  {code:"7-4", id:"Df7mkTkotn8", cap:"Smashed it 🦇"}
+];
+const STORE_KEY = "countdown-challenge-data-v1";
+const igEmbed = id => `https://www.instagram.com/p/${id}/embed/`;
+const igUrl   = id => `https://www.instagram.com/reel/${id}/`;
+const $ = s => document.querySelector(s);
+
+/* ============ Data ============ */
+let DATA = {};   // id -> {numbers:[6], target, steps:"text", notes, savedAt}
+
+function readLocal(){ try{ return JSON.parse(localStorage.getItem(STORE_KEY)||"{}")||{}; }catch(e){ return {}; } }
+function writeLocal(){ try{ localStorage.setItem(STORE_KEY, JSON.stringify(DATA)); return true; }catch(e){ return false; } }
+function mergeIn(src){
+  for(const [id,e] of Object.entries(src||{})){
+    if(!e) continue;
+    if(!DATA[id] || (e.savedAt||0) > (DATA[id].savedAt||0)) DATA[id] = e;
+  }
+}
+async function loadData(){
+  try{
+    const r = await fetch("countdown-data.json", {cache:"no-store"});
+    if(r.ok){ const j = await r.json(); mergeIn(j.videos || j); }
+  }catch(e){ /* no data file yet: fine */ }
+  mergeIn(readLocal());
+}
+
+/* ============ Maths: check a solution ============ */
+const OPS = {"+":"+","-":"−","−":"−","–":"−","x":"×","X":"×","*":"×","×":"×","/":"÷","÷":"÷",":":"÷"};
+function applyOp(a,op,b){
+  if(op==="+") return {v:a+b};
+  if(op==="−") return a-b>0 ? {v:a-b} : {err:"Countdown only allows positive results"};
+  if(op==="×") return {v:a*b};
+  if(op==="÷") return (b!==0 && a%b===0) ? {v:a/b} : {err:"must divide exactly"};
+}
+/* Returns {lines:[{a,op,b,res,aRef,bRef}], errors:[], final} ; refs are {k:'o'|'w', i} */
+function simulate(entry){
+  const out = {lines:[], errors:[], final:null};
+  if(!entry) return out;
+  const orig = (entry.numbers||[]).map(v=>({v:Number(v), used:false}));
+  const work = [];
+  const take = (val) => {
+    for(let i=work.length-1;i>=0;i--) if(!work[i].used && work[i].v===val){ work[i].used=true; return {k:"w",i}; }
+    for(let i=0;i<orig.length;i++) if(!orig[i].used && orig[i].v===val){ orig[i].used=true; return {k:"o",i}; }
+    return null;
+  };
+  const rows = String(entry.steps||"").split(/\n/).map(s=>s.trim()).filter(Boolean);
+  rows.forEach((row,n)=>{
+    const m = row.match(/^(\d+)\s*([+\-−–xX*×\/÷:])\s*(\d+)\s*=\s*(\d+)$/);
+    if(!m){ out.errors.push(`Line ${n+1}: write it like “75 × 4 = 300”`); return; }
+    const a=+m[1], op=OPS[m[2]], b=+m[3], said=+m[4];
+    const r = applyOp(a,op,b);
+    if(r.err){ out.errors.push(`Line ${n+1}: ${a} ${op} ${b}: ${r.err}`); return; }
+    if(r.v!==said){ out.errors.push(`Line ${n+1}: ${a} ${op} ${b} is ${r.v}, not ${said}`); }
+    const aRef = take(a); if(!aRef) out.errors.push(`Line ${n+1}: ${a} isn't available to use`);
+    const bRef = take(b); if(!bRef) out.errors.push(`Line ${n+1}: ${b} isn't available to use`);
+    work.push({v:r.v, used:false});
+    out.lines.push({a,op,b,res:r.v,aRef,bRef,wi:work.length-1});
+  });
+  out.final = out.lines.length ? out.lines[out.lines.length-1].res : null;
+  return out;
+}
+function entryProblems(e){
+  const p = [];
+  if(!e) return ["Not set up"];
+  const nums = (e.numbers||[]).filter(v=>v!==""&&v!=null&&!isNaN(v));
+  if(nums.length!==6) p.push("Needs all six numbers");
+  if(!(e.target>=1)) p.push("Needs a target");
+  const sim = simulate(e);
+  if(!sim.lines.length) p.push("Needs Acer's working");
+  return p.concat(sim.errors);
+}
+const isReady = id => DATA[id] && entryProblems(DATA[id]).length===0;
+
+/* ============ Which video today ============ */
+function todayIndexAmong(list){
+  const d = new Date();
+  const day = Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())/864e5);
+  return list.length ? day % list.length : 0;
+}
+function todaysId(){
+  const ready = VIDEOS.filter(v=>isReady(v.id));
+  const list = ready.length ? ready : VIDEOS;
+  return list[todayIndexAmong(list)].id;
+}
+
+/* ============ PLAY ============ */
+let cur = {id:null, entry:null, sim:null, s:0};
+const maxStage = () => cur.sim ? 9 + cur.sim.lines.length : 0;   // 1-6 numbers, 7 target, 8 got it, 9.. steps, last = result
+
+function loadVideo(id, {keepFrame=false}={}){
+  const v = VIDEOS.find(x=>x.id===id) || VIDEOS[0];
+  cur.id = v.id;
+  cur.entry = isReady(v.id) ? DATA[v.id] : null;
+  cur.sim = cur.entry ? simulate(cur.entry) : null;
+  cur.s = 0;
+  $("#pick").value = v.id;
+  $("#vCaption").textContent = v.code + "  ·  “" + v.cap + "”";
+  $("#igLink").href = igUrl(v.id);
+  if(!keepFrame || $("#ig").dataset.id !== v.id){ $("#ig").src = igEmbed(v.id); $("#ig").dataset.id = v.id; }
+  stopClock(); resetClassTimer();
+  renderPlay(true);
+}
+
+function renderPlay(fresh=false){
+  const ready = !!cur.entry;
+  $("#notSet").hidden = ready;
+  $("#boardInner").hidden = !ready;
+  if(!ready){ $("#proof").innerHTML=""; $("#proofEmpty").hidden=false; $("#verdict").innerHTML=""; return; }
+  const s = cur.s, e = cur.entry, sim = cur.sim, k = sim.lines.length;
+  const shownNums = Math.min(s,6);
+  const shownSteps = Math.max(0, Math.min(s-8, k));
+
+  // which originals / working numbers are used by the steps shown so far
+  const usedO = new Set(), usedW = new Set();
+  sim.lines.slice(0,shownSteps).forEach(L=>{
+    [L.aRef,L.bRef].forEach(r=>{ if(!r) return; (r.k==="o"?usedO:usedW).add(r.i); });
+  });
+
+  // tiles
+  const tiles = $("#tiles");
+  if(fresh || tiles.children.length!==6){
+    tiles.innerHTML = "";
+    for(let i=0;i<6;i++){ const d=document.createElement("div"); d.className="tile hidden"; tiles.appendChild(d); }
+  }
+  [...tiles.children].forEach((d,i)=>{
+    const val = e.numbers[i];
+    const wasHidden = d.classList.contains("hidden");
+    const show = i < shownNums;
+    d.textContent = show ? val : "";
+    d.classList.toggle("hidden", !show);
+    d.classList.toggle("big", String(val).length>=3);
+    d.classList.toggle("used", show && usedO.has(i));
+    if(show && wasHidden){ d.classList.remove("pop"); void d.offsetWidth; d.classList.add("pop"); }
+  });
+
+  // target
+  $("#target").textContent = s>=7 ? e.target : "???";
+
+  // working numbers
+  const w = $("#working"); w.innerHTML = "";
+  sim.lines.slice(0,shownSteps).forEach(L=>{
+    const c=document.createElement("div"); c.className="chip"+(usedW.has(L.wi)?" used":""); c.textContent=L.res; w.appendChild(c);
+  });
+  $("#workingWrap").hidden = shownSteps===0;
+
+  // got it panel
+  const gotOpen = s===8;
+  const g = $("#gotit");
+  if(gotOpen && g.hidden){ g.hidden=false; initWorkspace(); startClassTimer(); }
+  if(!gotOpen && !g.hidden){ g.hidden=true; pauseClassTimer(); }
+
+  // proof
+  const ol = $("#proof");
+  while(ol.children.length > shownSteps) ol.lastChild.remove();
+  sim.lines.slice(ol.children.length, shownSteps).forEach(L=>{
+    const li=document.createElement("li");
+    li.innerHTML = `<span>${L.a} ${L.op} ${L.b} = <span class="res">${L.res}</span></span>`;
+    ol.appendChild(li);
+  });
+  $("#proofEmpty").hidden = shownSteps>0;
+
+  // verdict
+  const vd = $("#verdict");
+  if(s===maxStage()){
+    const diff = Math.abs(sim.final - e.target);
+    vd.className = "verdict " + (diff===0 ? "win" : "near");
+    vd.innerHTML = diff===0 ? `${sim.final} — Target reached! ✓<br><span style="font-size:15px;font-weight:600">10 points</span>`
+                            : `${sim.final}: just ${diff} away from ${e.target}<br><span style="font-size:15px;font-weight:600">${diff<=5?"7 points":diff<=10?"5 points":"no points"}</span>`;
+  } else { vd.className=""; vd.innerHTML=""; }
+
+  // controls
+  const nb = $("#nextBtn");
+  const labels = s<6 ? `Reveal number ${s+1}` : s===6 ? "Reveal the target" : s===7 ? "He says “I got it!”" :
+                 s===8 ? "▶ Play on: show his first step" : s<8+k ? "Show next step" : s===8+k ? "Show the result" : "Done ✓";
+  nb.textContent = labels;
+  nb.disabled = s>=maxStage();
+  $("#backBtn").disabled = s===0;
+  $("#gotBtn").disabled = s>=8;
+  const st = s===0 ? "Start the video, then reveal each number as it appears."
+           : s<6 ? "Reveal each number as it appears in the video."
+           : s===6 ? "All six numbers are out. Reveal the target when it appears."
+           : s===7 ? "Start the 30-second clock if you like. Press “I got it!” when he says it."
+           : s===8 ? "Video paused? Class, have a go! Press Next when you're ready to hear Acer's answer."
+           : s<9+k ? "Press Next each time he explains a step. Numbers he uses turn red."
+           : "That's the game! Pick another video from the menu or come back tomorrow.";
+  $("#status").textContent = st;
+}
+function go(delta){
+  if(!cur.entry) return;
+  cur.s = Math.max(0, Math.min(maxStage(), cur.s+delta));
+  renderPlay();
+}
+function gotIt(){ if(!cur.entry) return; cur.s = 8; renderPlay(); }
+
+/* 30-second clock */
+let clockT0=null, clockRAF=null;
+function drawClock(frac){
+  const ang = frac*Math.PI*2;
+  const x = 60+48*Math.sin(ang), y = 60-48*Math.cos(ang);
+  $("#clockHand").setAttribute("x2",x); $("#clockHand").setAttribute("y2",y);
+  if(frac<=0){ $("#clockSweep").setAttribute("d",""); return; }
+  const large = frac>0.5?1:0;
+  $("#clockSweep").setAttribute("d", frac>=1 ? "M60 6 A54 54 0 1 1 59.99 6 Z" : `M60 60 L60 6 A54 54 0 ${large} 1 ${60+54*Math.sin(ang)} ${60-54*Math.cos(ang)} Z`);
+}
+function startClock(){
+  stopClock(); clockT0 = performance.now();
+  const tick = now=>{
+    const t = Math.min(30,(now-clockT0)/1000);
+    drawClock(t/30); $("#clockT").textContent = Math.ceil(30-t) || "";
+    if(t<30) clockRAF=requestAnimationFrame(tick); else { $("#clockT").textContent="0"; beep(); }
+  };
+  clockRAF=requestAnimationFrame(tick);
+}
+function stopClock(){ if(clockRAF) cancelAnimationFrame(clockRAF); clockRAF=null; drawClock(0); $("#clockT").textContent=""; }
+function beep(){
+  try{ const a=new (window.AudioContext||window.webkitAudioContext)(); const o=a.createOscillator(), g=a.createGain();
+    o.frequency.value=660; o.connect(g); g.connect(a.destination); g.gain.setValueAtTime(.15,a.currentTime);
+    g.gain.exponentialRampToValueAtTime(.001,a.currentTime+.8); o.start(); o.stop(a.currentTime+.8);}catch(e){}
+}
+
+/* class timer */
+let cls = {left:120, running:false, iv:null};
+const fmt = s => `${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`;
+function resetClassTimer(){ clearInterval(cls.iv); cls.running=false; cls.left=+$("#classLen").value; showClassTimer(); }
+function showClassTimer(){ const len=+$("#classLen").value; $("#classTimer").textContent = len===0 ? "∞" : (cls.left<=0 ? "Time's up!" : fmt(cls.left)); }
+function startClassTimer(){
+  if(+$("#classLen").value===0){ showClassTimer(); return; }
+  if(cls.left<=0) cls.left=+$("#classLen").value;
+  clearInterval(cls.iv); cls.running=true;
+  cls.iv=setInterval(()=>{ cls.left--; showClassTimer(); if(cls.left<=0){ clearInterval(cls.iv); cls.running=false; beep(); } },1000);
+  showClassTimer();
+}
+function pauseClassTimer(){ clearInterval(cls.iv); cls.running=false; }
+
+/* class workspace */
+let ws = {tiles:[], lines:[], sel:null, op:null, hist:[]};
+function initWorkspace(){
+  ws = {tiles: cur.entry.numbers.map(v=>({v:+v, used:false, made:false})), lines:[], sel:null, op:null, hist:[]};
+  renderWS();
+}
+function renderWS(){
+  const box=$("#wsTiles"); box.innerHTML="";
+  ws.tiles.forEach((t,i)=>{
+    const b=document.createElement("button");
+    b.className="ws-tile"+(t.made?" new":"")+(ws.sel===i?" sel":"");
+    b.textContent=t.v; b.disabled=t.used; b.onclick=()=>wsTap(i); box.appendChild(b);
+  });
+  document.querySelectorAll(".op").forEach(o=>o.classList.toggle("sel", o.dataset.op===ws.op));
+  $("#wsLines").innerHTML = ws.lines.map(l=>`<li>${l}</li>`).join("");
+  const avail = ws.tiles.filter(t=>!t.used).map(t=>t.v);
+  const target = +cur.entry.target;
+  const best = avail.reduce((b,v)=>Math.abs(v-target)<Math.abs(b-target)?v:b, avail[0]);
+  $("#wsBest").textContent = best===target ? `🎉 You made ${target}! Now let's see if Acer found the same way.` : `Closest so far: ${best} (${Math.abs(best-target)} away)`;
+}
+function wsTap(i){
+  if(ws.sel===null || ws.op===null){ ws.sel = (ws.sel===i?null:i); renderWS(); return; }
+  if(i===ws.sel) return;
+  const a=ws.tiles[ws.sel], b=ws.tiles[i];
+  const r=applyOp(a.v, ws.op, b.v);
+  if(r.err){ toast(`${a.v} ${ws.op} ${b.v}: ${r.err}`, true); ws.op=null; renderWS(); return; }
+  ws.hist.push(JSON.stringify({tiles:ws.tiles, lines:ws.lines}));
+  a.used=true; b.used=true;
+  ws.tiles.push({v:r.v, used:false, made:true});
+  ws.lines.push(`${a.v} ${ws.op} ${b.v} = ${r.v}`);
+  ws.sel=null; ws.op=null; renderWS();
+}
+
+/* ============ SETUP ============ */
+let editId = null;
+function renderList(){
+  const box=$("#vlist"); box.innerHTML="";
+  const today = todaysId();
+  VIDEOS.forEach((v,n)=>{
+    const ready=isReady(v.id), has=!!DATA[v.id];
+    const d=document.createElement("div");
+    d.className="vitem"+(v.id===editId?" on":"");
+    d.innerHTML = `<div class="dot ${ready?"ok":has?"bad":""}">${v.code}</div>
+      <div>${v.cap}<small>${ready?`${DATA[v.id].numbers.join(" · ")} → ${DATA[v.id].target}`:has?"Needs fixing":"Not set up"}${v.id===today?" · <b style='color:var(--gold)'>today</b>":""}</small></div>`;
+    d.onclick=()=>openEditor(v.id);
+    box.appendChild(d);
+  });
+}
+function openEditor(id){
+  editId=id;
+  const v=VIDEOS.find(x=>x.id===id), e=DATA[id]||{numbers:["","","","","",""],target:"",steps:"",notes:""};
+  $("#fTitle").textContent = v.code+"  ·  “"+v.cap+"”";
+  $("#sCaption").textContent = "Watch this one while you fill in the form.";
+  $("#sLink").href=igUrl(id);
+  if($("#sig").dataset.id!==id){ $("#sig").src=igEmbed(id); $("#sig").dataset.id=id; }
+  const nums=$("#fNums"); nums.innerHTML="";
+  for(let i=0;i<6;i++){
+    const inp=document.createElement("input"); inp.type="number"; inp.min=1; inp.max=100; inp.inputMode="numeric";
+    inp.value = e.numbers[i] ?? ""; inp.oninput=checkForm; nums.appendChild(inp);
+  }
+  $("#fTarget").value=e.target||""; $("#fSteps").value=e.steps||""; $("#fNotes").value=e.notes||"";
+  checkForm(); renderList();
+}
+function formEntry(){
+  return {
+    numbers:[...$("#fNums").querySelectorAll("input")].map(i=>i.value===""?"":Number(i.value)),
+    target: $("#fTarget").value===""?"":Number($("#fTarget").value),
+    steps: $("#fSteps").value.replace(/\r/g,"").trim(),
+    notes: $("#fNotes").value.trim()
+  };
+}
+function checkForm(){
+  const e=formEntry(), sim=simulate(e), probs=entryProblems(e);
+  let h="";
+  sim.lines.forEach(L=>{ h+=`<div class="ok">✓ ${L.a} ${L.op} ${L.b} = ${L.res}</div>`; });
+  probs.forEach(p=>{ h+=`<div class="err">✗ ${p}</div>`; });
+  if(!probs.length){
+    const diff=Math.abs(sim.final-e.target);
+    h+= diff===0 ? `<div class="ok"><b>Reaches the target ✓ Ready to play.</b></div>`
+                 : `<div class="muted">Ends at ${sim.final}, ${diff} away from ${e.target}. That's fine if that's what Acer got.</div>`;
+  }
+  $("#fCheck").innerHTML=h;
+}
+function saveForm(){
+  if(!editId) return false;
+  const e=formEntry(); e.savedAt=Date.now();
+  DATA[editId]=e;
+  const ok = writeLocal();
+  toast(ok ? (isReady(editId)?"Saved ✓":"Saved, but it still needs fixing before it can be played") : "Couldn't save in this browser. Use Download data file.");
+  renderList(); fillPicker();
+  return true;
+}
+function exportData(){
+  const blob=new Blob([JSON.stringify({version:1, exported:new Date().toISOString(), videos:DATA},null,2)],{type:"application/json"});
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="countdown-data.json"; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+}
+function importData(file){
+  const r=new FileReader();
+  r.onload=()=>{ try{ const j=JSON.parse(r.result); mergeIn(j.videos||j); writeLocal(); fillPicker(); renderList(); if(editId) openEditor(editId); toast("Data loaded ✓"); }
+                 catch(e){ toast("That file couldn't be read", true); } };
+  r.readAsText(file);
+}
+
+/* ============ Shell ============ */
+function fillPicker(){
+  const p=$("#pick"), keep=p.value, today=todaysId();
+  p.innerHTML = VIDEOS.map((v,n)=>`<option value="${v.id}">${v.code} · ${isReady(v.id)?"":"(not set up) "}${v.cap.length>52?v.cap.slice(0,52)+"…":v.cap}${v.id===today?"  ★ today":""}</option>`).join("");
+  if(keep) p.value=keep;
+}
+function showTab(t){
+  $("#play").hidden = t!=="play"; $("#setup").hidden = t!=="setup";
+  $("#tabPlay").classList.toggle("on",t==="play"); $("#tabSetup").classList.toggle("on",t==="setup");
+  if(t==="setup"){ openEditor(cur.id || VIDEOS[0].id); }
+  else { loadVideo(cur.id || todaysId(), {keepFrame:true}); }
+}
+let toastT;
+function toast(msg,bad){ const t=$("#toast"); t.textContent=msg; t.style.background=bad?"var(--red)":"var(--green)"; t.classList.add("show"); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove("show"),2600); }
+
+function wire(){
+  $("#dateLbl").textContent = new Date().toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric"});
+  $("#pick").onchange = e=>{ if(!$("#play").hidden) loadVideo(e.target.value); else openEditor(e.target.value); };
+  $("#todayBtn").onclick = ()=>{ showTab("play"); loadVideo(todaysId()); };
+  $("#tabPlay").onclick = ()=>showTab("play");
+  $("#tabSetup").onclick = ()=>showTab("setup");
+  $("#nextBtn").onclick = ()=>go(1);
+  $("#backBtn").onclick = ()=>go(-1);
+  $("#gotBtn").onclick = gotIt;
+  $("#restartBtn").onclick = ()=>{ cur.s=0; stopClock(); resetClassTimer(); renderPlay(true); };
+  $("#clock").onclick = startClock;
+  $("#classStart").onclick = startClassTimer;
+  $("#classPause").onclick = pauseClassTimer;
+  $("#classLen").onchange = resetClassTimer;
+  document.querySelectorAll(".op").forEach(o=>o.onclick=()=>{ if(ws.sel===null){ toast("Tap a number first", true); return; } ws.op = ws.op===o.dataset.op?null:o.dataset.op; renderWS(); });
+  $("#wsUndo").onclick = ()=>{ const h=ws.hist.pop(); if(!h) return; const o=JSON.parse(h); ws.tiles=o.tiles; ws.lines=o.lines; ws.sel=null; ws.op=null; renderWS(); };
+  $("#wsReset").onclick = initWorkspace;
+  ["#fTarget","#fSteps"].forEach(s=>$(s).oninput=checkForm);
+  $("#fSave").onclick = saveForm;
+  $("#fPlay").onclick = ()=>{ if(saveForm()){ cur.id=editId; showTab("play"); loadVideo(editId); } };
+  $("#fClear").onclick = ()=>{ if(!editId||!confirmClear()) return; delete DATA[editId]; writeLocal(); openEditor(editId); fillPicker(); };
+  $("#exportBtn").onclick = exportData;
+  $("#importFile").onchange = e=>{ if(e.target.files[0]) importData(e.target.files[0]); e.target.value=""; };
+  document.addEventListener("keydown", e=>{
+    if($("#play").hidden) return;
+    if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
+    const k=e.key.toLowerCase();
+    if(k===" "||k==="arrowright"||k==="pagedown"){ e.preventDefault(); go(1); }
+    else if(k==="arrowleft"||k==="pageup"){ e.preventDefault(); go(-1); }
+    else if(k==="g") gotIt();
+    else if(k==="c") startClock();
+    else if(k==="r"){ cur.s=0; stopClock(); resetClassTimer(); renderPlay(true); }
+  });
+}
+let clearArmed=0;
+function confirmClear(){ // two clicks instead of a browser dialog
+  if(Date.now()-clearArmed<3000){ clearArmed=0; return true; }
+  clearArmed=Date.now(); toast("Click Clear again to erase this video's setup", true); return false;
+}
+
+(async function(){
+  wire();
+  await loadData();
+  fillPicker();
+  loadVideo(todaysId());
+})();
+</script>
+</body>
+</html>
