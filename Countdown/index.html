@@ -239,7 +239,7 @@
 
   <section class="card form">
     <h3 id="fTitle">Set up a video</h3>
-    <label>The six numbers (in the order they're revealed)</label>
+    <label>The six numbers, left to right as they sit on the board (the page reveals them right to left)</label>
     <div class="nums" id="fNums"></div>
     <label for="fTarget">Target</label>
     <input id="fTarget" type="number" min="1" max="999" inputmode="numeric">
@@ -416,7 +416,7 @@ function renderPlay(fresh=false){
   [...tiles.children].forEach((d,i)=>{
     const val = e.numbers[i];
     const wasHidden = d.classList.contains("hidden");
-    const show = i < shownNums;
+    const show = i >= 6 - shownNums;   // reveal right to left
     d.textContent = show ? val : "";
     d.classList.toggle("hidden", !show);
     d.classList.toggle("big", String(val).length>=3);
