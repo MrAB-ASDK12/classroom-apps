@@ -32,6 +32,8 @@ nav button[aria-selected=true]{background:var(--bg);color:var(--ink);opacity:1}
 main{max-width:1240px;margin:0 auto;padding:20px max(4vw,16px) 64px}
 .banner{background:light-dark(#fff4d6,#3a2f12);border:1px solid light-dark(#efd38a,#6b5520);padding:10px 14px;border-radius:10px;margin-bottom:16px;font-size:15px}
 .banner:empty{display:none}
+body.on-pbis .banner.info{display:none}
+.linkbtn{margin-bottom:12px!important}
 h2{font-size:20px;margin:28px 0 10px;font-weight:600}
 h2:first-child{margin-top:0}
 .hint{color:var(--mute);font-size:14px;margin:0 0 12px}
@@ -121,16 +123,18 @@ textarea{width:100%;min-height:110px;resize:vertical}
 [hidden]{display:none!important}
 @media(max-width:600px){.grid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}.row{grid-template-columns:minmax(0,7em) minmax(0,1fr) 2em}
 table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-top:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;color:var(--mute)}.stack td:empty{display:none}}
+@media(max-width:600px){#pgrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}#pgrid .kid{min-height:54px;padding:8px;gap:2px;border-radius:10px}#pgrid .kid b{font-size:15px}#pgrid .stars{font-size:12px;min-height:14px}.linkbtn h2{font-size:17px}.linkbtn .btn{min-height:38px;padding:6px 12px;font-size:15px}main{padding-top:14px}}
 @media(prefers-reduced-motion:reduce){.kid{transition:none}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
-<body>
+<body class="on-pbis">
 <header>
   <div class="top"><h1>PBIS &amp; Behavior Log</h1><div class="sub" id="sub">Loading…</div></div>
   <nav role="tablist">
     <button role="tab" id="tab-pbis" aria-selected="true" data-tab="pbis">PBIS</button>
     <button role="tab" id="tab-today" aria-selected="false" data-tab="today">Behavior Log</button>
+    <button role="tab" id="tab-pdata" aria-selected="false" data-tab="pdata">PBIS data</button>
     <button role="tab" id="tab-history" aria-selected="false" data-tab="history">History</button>
     <button role="tab" id="tab-trends" aria-selected="false" data-tab="trends">Trends</button>
     <button role="tab" id="tab-setup" aria-selected="false" data-tab="setup">Class setup</button>
@@ -140,10 +144,13 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
   <div class="banner" id="banner"></div>
 
   <section id="v-pbis">
-    <div id="ratio" class="ratio"></div>
-    <div class="linkbtn"><h2>Tap a student to acknowledge expected behavior</h2><button class="btn ghost" data-goto="today">Open the Behavior Log ›</button></div>
-    <p class="hint">Name the expectation when you tell the student what they did well. A dashed card means that student has not been acknowledged yet today.</p>
+    <div class="linkbtn"><h2>Tap a student to acknowledge</h2><button class="btn ghost" data-goto="today">Open the Behavior Log ›</button></div>
     <div id="pgrid" class="grid"></div>
+  </section>
+
+  <section id="v-pdata" hidden>
+    <div id="ratio" class="ratio"></div>
+    <p class="hint">PBIS guidance aims for about five positive acknowledgments for every correction. On the PBIS tab, a dashed card means that student has not been acknowledged yet today.</p>
   </section>
 
   <section id="v-today" hidden>
@@ -232,7 +239,7 @@ const lsGet=()=>{try{return JSON.parse(localStorage.getItem(LSK))}catch(e){retur
 let saveFailed=false;
 const lsSet=v=>{mem=v;try{localStorage.setItem(LSK,JSON.stringify(v));if(saveFailed){saveFailed=false;banner('Saving works again.')}}
   catch(e){saveFailed=true;banner('This browser is not letting the app save. New entries will be lost when you close it. Download a backup now (Class setup tab), and check that you are not in a private window.')}};
-const banner=t=>{$('#banner').textContent=t||''};
+const banner=(t,info)=>{const b=$('#banner');b.textContent=t||'';b.classList.toggle('info',!!info)};
 
 /* ---------- persistence ---------- */
 const chains={};
@@ -356,7 +363,7 @@ function renderPbis(){
     <div class="meter" role="img" aria-label="${Math.round(pct)}% of the ${GOAL} to 1 goal"><i style="width:${pct}%"></i></div>
     <p class="hint" style="margin:0">${P} positive · ${C} corrective · goal ${GOAL} : 1${need?` · ${need} more positive${need===1?'':'s'} to reach it`:(C&&r>=GOAL?' · on target':'')}</p></div>
     <div class="panel"><h3>Acknowledged today</h3><div class="big">${S.students.length-missed.length} of ${S.students.length}</div>
-    <p class="hint" style="margin:6px 0 0">${missed.length?(missed.length<=6?'Not yet: '+missed.map(s=>esc(s.name)).join(', '):missed.length+' students still waiting'):'Every student has been acknowledged today.'}</p></div>`:'';
+    <p class="hint" style="margin:6px 0 0">${missed.length?'Not yet: '+missed.map(s=>esc(s.name)).join(', '):'Every student has been acknowledged today.'}</p></div>`:'';
   if(!S.students.length){$('#pgrid').innerHTML=`<div class="empty" style="grid-column:1/-1"><p style="margin:0 0 12px">Your class list is empty.</p><button class="btn" data-goto="setup">Add students</button></div>`;return}
   $('#pgrid').innerHTML=S.students.map(s=>{const n=te.filter(e=>isPos(e)&&e.sid===s.id).length;
     return `<button class="kid pkid${n?'':' none'}" data-psid="${s.id}" aria-label="${esc(s.name)}, ${n} positive today"><b>${esc(s.name)}</b><span class="stars">${n?(n<=6?'★'.repeat(n):'★ ×'+n):''}</span></button>`}).join('');
@@ -427,9 +434,9 @@ function renderAll(){renderToday();renderHistory();renderSetup()}
 
 /* ---------- events ---------- */
 function show(tab){
-  for(const t of ['pbis','today','history','trends','setup']){$('#v-'+t).hidden=t!==tab;$('#tab-'+t).setAttribute('aria-selected',t===tab)}
+  for(const t of ['pbis','today','pdata','history','trends','setup']){$('#v-'+t).hidden=t!==tab;$('#tab-'+t).setAttribute('aria-selected',t===tab)}
   try{history.replaceState(null,'',tab==='pbis'?location.pathname+location.search:'#'+(tab==='today'?'log':tab))}catch(e){}
-  window.scrollTo(0,0);
+  document.body.classList.toggle('on-pbis',tab==='pbis');window.scrollTo(0,0);
   if(tab==='history')renderHistory();if(tab==='trends')renderTrends();if(tab==='setup')renderSetup(true);
 }
 document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b)show(b.dataset.tab)});
@@ -483,7 +490,7 @@ adder('#add-type','#new-type','types');adder('#add-level','#new-level','levels')
 /* ---------- start ---------- */
 function applySettings(v){if(!v)return;const d=defaults();S={className:v.className||'',students:Array.isArray(v.students)?v.students.map(s=>({...s})):[],expectations:Array.isArray(v.expectations)&&v.expectations.length?v.expectations.map(x=>({...x})):d.expectations,types:Array.isArray(v.types)?v.types.map(t=>({...t})):d.types,levels:Array.isArray(v.levels)&&v.levels.length?v.levels.map(l=>({...l})):d.levels}}
 function startLocal(msg){mode='local';const saved=lsGet();if(saved){applySettings(saved.settings);days=saved.days||{};for(const id of saved.gone||[])gone.add(id);lastBackup=saved.lastBackup||null}
-  banner(msg+backupNote());renderAll();
+  banner(msg+backupNote(),true);renderAll();
   /* Ask the browser to treat this data as important so it is not cleared to free up space. */
   try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 }
@@ -493,7 +500,7 @@ function backupNote(){
   const age=Math.floor((Date.now()-lastBackup)/864e5);return age>=7?' Your last backup was '+age+' days ago.':'';
 }
 startLocal('Records are saved only in this browser on this device. Use Backup on the Class setup tab to keep a copy.');
-{const h=location.hash.slice(1),m={log:'today',today:'today',history:'history',trends:'trends',setup:'setup'};if(m[h])show(m[h])}
+{const h=location.hash.slice(1),m={pdata:'pdata',log:'today',today:'today',history:'history',trends:'trends',setup:'setup'};if(m[h])show(m[h])}
 
 /* ---------- backup (stand-alone version) ---------- */
 document.getElementById('bk-save').addEventListener('click',()=>{
