@@ -5,7 +5,7 @@ Small, free classroom tools built with Claude by a working teacher. There are no
 | App | Folder | Saves to |
 |---|---|---|
 | Class Job Wheel | `job-wheel/` | The teacher's browser (copy-and-paste backup) |
-| Class Behavior Log | `behavior-log/` | The teacher's browser (backup file) |
+| PBIS & Behavior Log | `behavior-log/` | The teacher's browser (backup file) |
 | Math Jeopardy: Early Algebra | `jeopardy/early-algebra/` | Scores, in the browser |
 | Math Jeopardy: 7th Grade | `jeopardy/7th-grade/` | Scores, in the browser |
 | Classroom Jeopardy: How to Play (printable rules, linked from both games) | `jeopardy/how-to-play.pdf` | Nothing |

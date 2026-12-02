@@ -15,7 +15,7 @@
 :root{color-scheme:light dark;
 --bg:light-dark(#f3f5f8,#10161f);--card:light-dark(#fff,#1a2230);--ink:light-dark(#18202c,#e9eef5);
 --mute:light-dark(#5d6878,#9aa6b6);--line:light-dark(#dde3ea,#2a3546);--band:light-dark(#22466e,#162c47);
---accent:light-dark(#22466e,#8fb7e6);--l0:#2f6fdf;--l1:#d98e00;--l2:#d4392d;--l3:#8b3fd1;--danger:#c7362b}
+--accent:light-dark(#22466e,#8fb7e6);--pos:#1e9e57;--posbg:light-dark(#e6f6ec,#12301f);--l0:#2f6fdf;--l1:#d98e00;--l2:#d4392d;--l3:#8b3fd1;--danger:#c7362b}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Lexend,system-ui,sans-serif;overflow-x:clip}
@@ -27,7 +27,7 @@ header{background:var(--band);color:#fff;padding:18px max(4vw,16px) 0}
 h1{font-size:clamp(24px,4vw,34px);line-height:1.05;margin:0;font-weight:700}
 .sub{opacity:.85;font-size:15px}
 nav{display:flex;gap:4px;max-width:1240px;margin:14px auto 0;overflow-x:auto}
-nav button{background:none;border:0;color:#fff;opacity:.75;padding:12px 16px;border-radius:10px 10px 0 0;min-height:44px;font-weight:500;white-space:nowrap}
+nav button{flex:none;background:none;border:0;color:#fff;opacity:.75;padding:12px 14px;border-radius:10px 10px 0 0;min-height:44px;font-weight:500;white-space:nowrap}
 nav button[aria-selected=true]{background:var(--bg);color:var(--ink);opacity:1}
 main{max-width:1240px;margin:0 auto;padding:20px max(4vw,16px) 64px}
 .banner{background:light-dark(#fff4d6,#3a2f12);border:1px solid light-dark(#efd38a,#6b5520);padding:10px 14px;border-radius:10px;margin-bottom:16px;font-size:15px}
@@ -105,6 +105,19 @@ textarea{width:100%;min-height:110px;resize:vertical}
 .chart .ax{fill:var(--mute);font-size:13px;font-family:inherit}
 .chart .avg{fill:none;stroke:var(--ink);stroke-width:2.5;stroke-linejoin:round}
 .avgkey{display:inline-block;width:18px;height:0;border-top:2.5px solid var(--ink)}
+/* PBIS */
+.ratio{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px;margin-bottom:18px}
+.meter{height:14px;border-radius:7px;background:var(--bg);overflow:hidden;margin:8px 0 4px;position:relative}
+.meter i{display:block;height:100%;background:var(--pos);border-radius:7px}
+.big{font-size:26px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.2}
+.pkid{border-color:light-dark(#bfe3cc,#285c3d)}
+.pkid.none{border:2px dashed var(--line);box-shadow:none}
+.stars{color:var(--pos);font-size:15px;font-weight:600;letter-spacing:1px;min-height:18px}
+.opt.pos{background:var(--pos);color:#fff;border:0;font-weight:600}
+.grp{font-size:14px;color:var(--mute);margin:10px 0 0;font-weight:500}
+.grp:first-child{margin-top:0}
+.linkbtn{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:10px}
+.linkbtn h2{margin:0}
 [hidden]{display:none!important}
 @media(max-width:600px){.grid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}.row{grid-template-columns:minmax(0,7em) minmax(0,1fr) 2em}
 table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-top:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;color:var(--mute)}.stack td:empty{display:none}}
@@ -114,9 +127,10 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
 </head>
 <body>
 <header>
-  <div class="top"><h1>Behavior Log</h1><div class="sub" id="sub">Loading…</div></div>
+  <div class="top"><h1>PBIS &amp; Behavior Log</h1><div class="sub" id="sub">Loading…</div></div>
   <nav role="tablist">
-    <button role="tab" id="tab-today" aria-selected="true" data-tab="today">Today</button>
+    <button role="tab" id="tab-pbis" aria-selected="true" data-tab="pbis">PBIS</button>
+    <button role="tab" id="tab-today" aria-selected="false" data-tab="today">Behavior Log</button>
     <button role="tab" id="tab-history" aria-selected="false" data-tab="history">History</button>
     <button role="tab" id="tab-trends" aria-selected="false" data-tab="trends">Trends</button>
     <button role="tab" id="tab-setup" aria-selected="false" data-tab="setup">Class setup</button>
@@ -125,8 +139,15 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
 <main>
   <div class="banner" id="banner"></div>
 
-  <section id="v-today">
-    <h2>Tap a student to log an infraction</h2>
+  <section id="v-pbis">
+    <div id="ratio" class="ratio"></div>
+    <div class="linkbtn"><h2>Tap a student to acknowledge expected behavior</h2><button class="btn ghost" data-goto="today">Open the Behavior Log ›</button></div>
+    <p class="hint">Name the expectation when you tell the student what they did well. A dashed card means that student has not been acknowledged yet today.</p>
+    <div id="pgrid" class="grid"></div>
+  </section>
+
+  <section id="v-today" hidden>
+    <h2>Tap a student to log positive or corrective behavior</h2>
     <div id="grid" class="grid"></div>
     <h2>Today's log</h2>
     <div id="todaylog"></div>
@@ -136,7 +157,8 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
     <div class="filters">
       <label class="f">Dates<select id="f-range"><option value="1">Today</option><option value="7" selected>Last 7 days</option><option value="30">Last 30 days</option><option value="all">All records</option></select></label>
       <label class="f">Student<select id="f-student"></select></label>
-      <label class="f">Infraction<select id="f-type"></select></label>
+      <label class="f">Kind<select id="f-kind"><option value="">Positive and corrective</option><option value="pos">Positive only</option><option value="neg">Infractions only</option></select></label>
+      <label class="f">Behavior<select id="f-type"></select></label>
       <button class="btn" id="xlsx-hist">Download spreadsheet</button>
       <button class="btn ghost" id="copycsv">Copy as CSV</button>
     </div>
@@ -150,7 +172,7 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
       <label class="f">Period<select id="t-range"><option value="14">Last 2 weeks</option><option value="30" selected>Last 30 days</option><option value="60">Last 60 days</option><option value="90">Last 90 days</option><option value="all">All records</option></select></label>
       <button class="btn" id="t-export">Download spreadsheet</button>
     </div>
-    <p class="hint">The spreadsheet has the same student and period as this page: daily totals, each student per day, a summary per student, time-of-day and weekday patterns, and every record. It opens in Excel or Google Sheets.</p>
+    <p class="hint">The spreadsheet has the same student and period as this page: daily positive and corrective totals with the ratio, each student per day, a summary per student, time-of-day and weekday patterns, and every record. It opens in Excel or Google Sheets.</p>
     <div id="trend"></div>
   </section>
 
@@ -162,6 +184,10 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
     <textarea id="bulk" placeholder="Maya R.&#10;Jonah T.&#10;Priya S."></textarea>
     <div class="addrow"><button class="btn" id="addbulk">Add these students</button><button class="btn ghost" id="sortaz">Sort A–Z</button></div>
     <div class="edit" id="ed-students" style="margin-top:12px"></div>
+    <h2>PBIS expectations</h2>
+    <p class="hint">Your school-wide expectations. These are the buttons for positive acknowledgments. Use your school's exact wording so students hear the same language everywhere.</p>
+    <div class="edit" id="ed-expectations" style="max-width:520px"></div>
+    <div class="addrow" style="max-width:520px"><input type="text" id="new-exp" placeholder="New expectation"><button class="btn" id="add-exp">Add</button></div>
     <div class="cols" style="margin-top:8px">
       <div><h2>Infraction types</h2><div class="edit" id="ed-types"></div>
         <div class="addrow"><input type="text" id="new-type" placeholder="New infraction type"><button class="btn" id="add-type">Add</button></div></div>
@@ -190,7 +216,12 @@ const LC=['var(--l0)','var(--l1)','var(--l2)','var(--l3)'];
 const lc=i=>LC[Math.min(Math.max(i|0,0),LC.length-1)];
 const fmtT=t=>new Date(t).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
 const fmtD=t=>new Date(t).toLocaleDateString([], {weekday:'short',month:'short',day:'numeric'});
-const defaults=()=>({className:'',students:[],
+const isPos=e=>e.kind==='pos';
+const ec=e=>isPos(e)?'var(--pos)':lc(e.li);
+const elab=e=>isPos(e)?'Positive':e.level;
+const GOAL=5; /* PBIS guidance: about 5 positive acknowledgments for every correction */
+const defExp=()=>['Be Safe','Be Respectful','Be Responsible'].map(label=>({id:rid(),label}));
+const defaults=()=>({className:'',students:[],expectations:defExp(),
   types:['Talking out of turn','Off task','Out of seat','Disrespectful to adult','Unkind to a peer','Not following directions'].map(label=>({id:rid(),label})),
   levels:['Minor','Moderate','Major'].map(label=>({id:rid(),label}))});
 
@@ -254,6 +285,13 @@ function logIt(st,ty,li,note){
   (days[k]=days[k]||[]).push(e);saveDay(k);lastAdded={k,id:e.id};
   toast(`${st.name}: ${ty.label} (${lv.label})`);renderToday();renderHistory();
 }
+function logPos(st,ex,note){
+  const now=Date.now(),k=dayKey(now);
+  const e={id:rid(),sid:st.id,name:st.name,kind:'pos',tid:ex.id,type:ex.label,level:'',ts:now};
+  if(note)e.note=note;
+  (days[k]=days[k]||[]).push(e);saveDay(k);lastAdded={k,id:e.id};
+  toast(`${st.name}: ${ex.label}`,'Acknowledged');renderToday();renderHistory();
+}
 function setNote(k,id,v){
   const e=(days[k]||[]).find(x=>x.id===id);if(!e)return;
   if(v)e.note=v;else delete e.note;saveDay(k);renderToday();renderHistory();
@@ -262,12 +300,12 @@ function removeEntry(k,id){
   if(!days[k])return;gone.add(id);days[k]=days[k].filter(e=>e.id!==id);saveDay(k);renderToday();renderHistory();
 }
 let tt=null;
-function toast(msg){$('#toast-msg').textContent='Logged · '+msg;$('#toast').classList.add('show');clearTimeout(tt);tt=setTimeout(()=>$('#toast').classList.remove('show'),6000)}
+function toast(msg,pre){$('#toast-msg').textContent=(pre||'Logged')+' · '+msg;$('#toast').classList.add('show');clearTimeout(tt);tt=setTimeout(()=>$('#toast').classList.remove('show'),6000)}
 
 /* ---------- sheet ---------- */
 let cur=null;
-function openSheet(sid){
-  const st=S.students.find(s=>s.id===sid);if(!st)return;cur={st,ty:null,note:'',noteOpen:false};
+function openSheet(sid,posOnly){
+  const st=S.students.find(s=>s.id===sid);if(!st)return;cur={st,ty:null,note:'',noteOpen:false,posOnly:!!posOnly};
   $('#scrim').classList.add('open');drawSheet();
 }
 function openNote(k,id){
@@ -278,13 +316,21 @@ const noteVal=()=>{const t=$('#sh-note');return t?t.value.trim():(cur&&cur.note)
 function drawSheet(){
   const {st,ty,edit}=cur;$('#sh-name').textContent=st.name;
   if(edit){
-    $('#sh-step').textContent='Note · '+edit.e.type+' ('+edit.e.level+') · '+fmtT(edit.e.ts);
+    $('#sh-step').textContent='Note · '+edit.e.type+' ('+elab(edit.e)+') · '+fmtT(edit.e.ts);
     $('#sh-opts').innerHTML=`<textarea id="sh-note" placeholder="What happened?" aria-label="Note">${esc(edit.e.note||'')}</textarea><button class="opt lvl" style="background:var(--accent);color:light-dark(#fff,#10161f)" data-savenote="1">Save note</button>`;
     $('#sh-note').focus();return;
   }
   if(!ty){
-    $('#sh-step').textContent='Step 1 of 2 · What happened?';
-    $('#sh-opts').innerHTML=S.types.length?S.types.map(t=>`<button class="opt" data-ty="${t.id}">${esc(t.label)}</button>`).join(''):'<p class="hint">No infraction types yet. Add some in Class setup.</p>';
+    const exps=S.expectations.length?S.expectations.map(x=>`<button class="opt pos" data-ex="${x.id}">★ ${esc(x.label)}</button>`).join(''):'<p class="hint">No expectations yet. Add them in Class setup.</p>';
+    const pnote=cur.noteOpen?`<textarea id="sh-note" placeholder="What did they do? (optional) — then tap an expectation" aria-label="Note">${esc(cur.note||'')}</textarea>`:'<button class="opt" data-addnote="1">✎ Add a note (optional)</button>';
+    if(cur.posOnly){
+      $('#sh-step').textContent='Which expectation did they meet? One tap saves it.';
+      $('#sh-opts').innerHTML=pnote+exps+'<button class="opt" data-allkinds="1">Log an infraction instead ›</button>';
+    }else{
+      $('#sh-step').textContent='What happened? Positive saves in one tap.';
+      $('#sh-opts').innerHTML=`${pnote}<p class="grp">Positive · met an expectation</p>${exps}<p class="grp">Infraction · then choose how serious</p>`+(S.types.length?S.types.map(t=>`<button class="opt" data-ty="${t.id}">${esc(t.label)}</button>`).join(''):'<p class="hint">No infraction types yet. Add some in Class setup.</p>');
+    }
+    if(cur.noteOpen){$('#sh-note').focus();return}
   }else{
     $('#sh-step').textContent='Step 2 of 2 · '+ty.label+' · How serious?';
     $('#sh-opts').innerHTML=(cur.noteOpen?`<textarea id="sh-note" placeholder="Note (optional) — then tap a level to save" aria-label="Note">${esc(cur.note||'')}</textarea>`:'<button class="opt" data-addnote="1">✎ Add a note (optional)</button>')+S.levels.map((l,i)=>`<button class="opt lvl" style="background:${lc(i)}" data-li="${i}">${esc(l.label)}</button>`).join('')+'<button class="opt" data-back="1">‹ Back to infraction types</button>';
@@ -300,23 +346,38 @@ function renderHeader(){
   const d=new Date().toLocaleDateString([], {weekday:'long',month:'long',day:'numeric'});
   $('#sub').textContent=(S.className?S.className+' · ':'')+d;
 }
+function ratioText(p,c){return c?(p/c).toFixed(1).replace(/\.0$/,'')+' : 1':(p?'No corrections':'—')}
+function renderPbis(){
+  const te=todayEntries(),P=te.filter(isPos).length,C=te.length-P;
+  const r=C?P/C:(P?GOAL:0),pct=Math.min(100,r/GOAL*100);
+  const need=C&&r<GOAL?Math.ceil(C*GOAL-P):0;
+  const missed=S.students.filter(s=>!te.some(e=>isPos(e)&&e.sid===s.id));
+  $('#ratio').innerHTML=S.students.length?`<div class="panel"><h3>Today's ratio · positive to corrective</h3><div class="big">${ratioText(P,C)}</div>
+    <div class="meter" role="img" aria-label="${Math.round(pct)}% of the ${GOAL} to 1 goal"><i style="width:${pct}%"></i></div>
+    <p class="hint" style="margin:0">${P} positive · ${C} corrective · goal ${GOAL} : 1${need?` · ${need} more positive${need===1?'':'s'} to reach it`:(C&&r>=GOAL?' · on target':'')}</p></div>
+    <div class="panel"><h3>Acknowledged today</h3><div class="big">${S.students.length-missed.length} of ${S.students.length}</div>
+    <p class="hint" style="margin:6px 0 0">${missed.length?(missed.length<=6?'Not yet: '+missed.map(s=>esc(s.name)).join(', '):missed.length+' students still waiting'):'Every student has been acknowledged today.'}</p></div>`:'';
+  if(!S.students.length){$('#pgrid').innerHTML=`<div class="empty" style="grid-column:1/-1"><p style="margin:0 0 12px">Your class list is empty.</p><button class="btn" data-goto="setup">Add students</button></div>`;return}
+  $('#pgrid').innerHTML=S.students.map(s=>{const n=te.filter(e=>isPos(e)&&e.sid===s.id).length;
+    return `<button class="kid pkid${n?'':' none'}" data-psid="${s.id}" aria-label="${esc(s.name)}, ${n} positive today"><b>${esc(s.name)}</b><span class="stars">${n?(n<=6?'★'.repeat(n):'★ ×'+n):''}</span></button>`}).join('');
+}
 function renderToday(){
-  renderHeader();
+  renderHeader();renderPbis();
   const te=todayEntries();
   if(!S.students.length){
     $('#grid').innerHTML=`<div class="empty" style="grid-column:1/-1"><p style="margin:0 0 12px">Your class list is empty.</p><button class="btn" data-goto="setup">Add students</button></div>`;
   }else{
     $('#grid').innerHTML=S.students.map(s=>{
       const mine=te.filter(e=>e.sid===s.id).sort((a,b)=>a.ts-b.ts);
-      return `<button class="kid" data-sid="${s.id}" aria-label="${esc(s.name)}, ${mine.length} today"><b>${esc(s.name)}</b><span class="dots">${mine.map(e=>`<i class="dot" style="background:${lc(e.li)}" title="${esc(e.type)} · ${esc(e.level)}"></i>`).join('')}</span></button>`}).join('');
+      return `<button class="kid" data-sid="${s.id}" aria-label="${esc(s.name)}, ${mine.length} today"><b>${esc(s.name)}</b><span class="dots">${mine.map(e=>`<i class="dot" style="background:${ec(e)}" title="${esc(e.type)} · ${esc(elab(e))}"></i>`).join('')}</span></button>`}).join('');
   }
   const k=dayKey();
-  $('#todaylog').innerHTML=te.length?`<ul class="log">${te.map(e=>`<li><time>${fmtT(e.ts)}</time><span><b style="font-weight:600">${esc(e.name)}</b> · ${esc(e.type)}${e.note?`<span class="note">${esc(e.note)}</span>`:''}</span><span class="chip" style="background:${lc(e.li)}">${esc(e.level)}</span><button class="x nb" data-note="${k}|${e.id}" aria-label="${e.note?'Edit':'Add'} note" title="${e.note?'Edit':'Add'} note">✎</button><button class="x" data-del="${k}|${e.id}" aria-label="Delete entry">×</button></li>`).join('')}</ul>`:'<p class="hint">Nothing logged yet today.</p>';
+  $('#todaylog').innerHTML=te.length?`<ul class="log">${te.map(e=>`<li><time>${fmtT(e.ts)}</time><span><b style="font-weight:600">${esc(e.name)}</b> · ${esc(e.type)}${e.note?`<span class="note">${esc(e.note)}</span>`:''}</span><span class="chip" style="background:${ec(e)}">${esc(elab(e))}</span><button class="x nb" data-note="${k}|${e.id}" aria-label="${e.note?'Edit':'Add'} note" title="${e.note?'Edit':'Add'} note">✎</button><button class="x" data-del="${k}|${e.id}" aria-label="Delete entry">×</button></li>`).join('')}</ul>`:'<p class="hint">Nothing logged yet today.</p>';
 }
 function filtered(){
-  const r=$('#f-range').value, sf=$('#f-student').value, tf=$('#f-type').value;
+  const r=$('#f-range').value, sf=$('#f-student').value, tf=$('#f-type').value, kf=$('#f-kind').value;
   let min=0;if(r!=='all'){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-(+r-1));min=d.getTime()}
-  const out=[];for(const k in days)for(const e of days[k]){if(e.ts<min)continue;if(sf&&e.sid!==sf)continue;if(tf&&e.type!==tf)continue;out.push({...e,k})}
+  const out=[];for(const k in days)for(const e of days[k]){if(e.ts<min)continue;if(sf&&e.sid!==sf)continue;if(tf&&e.type!==tf)continue;if(kf&&(kf==='pos')!==isPos(e))continue;out.push({...e,k})}
   return out.sort((a,b)=>b.ts-a.ts);
 }
 function fillFilters(){
@@ -324,26 +385,31 @@ function fillFilters(){
   const names=new Map(S.students.map(s=>[s.id,s.name]));
   for(const k in days)for(const e of days[k])if(!names.has(e.sid))names.set(e.sid,e.name+' (removed)');
   keep($('#f-student'),'<option value="">All students</option>'+[...names].sort((a,b)=>a[1].localeCompare(b[1])).map(([id,n])=>`<option value="${id}">${esc(n)}</option>`).join(''));
-  const types=new Set(S.types.map(t=>t.label));for(const k in days)for(const e of days[k])types.add(e.type);
-  keep($('#f-type'),'<option value="">All infractions</option>'+[...types].map(t=>`<option value="${esc(t)}">${esc(t)}</option>`).join(''));
+  const kf=$('#f-kind').value;
+  const exps=new Set(S.expectations.map(t=>t.label)),types=new Set(S.types.map(t=>t.label));
+  for(const k in days)for(const e of days[k])(isPos(e)?exps:types).add(e.type);
+  const og=(lab,set)=>set.size?`<optgroup label="${lab}">${[...set].map(t=>`<option value="${esc(t)}">${esc(t)}</option>`).join('')}</optgroup>`:'';
+  keep($('#f-type'),'<option value="">All behaviors</option>'+(kf!=='neg'?og('Positive',exps):'')+(kf!=='pos'?og('Infractions',types):''));
 }
 function barRows(groups,maxN){
-  return groups.map(g=>`<div class="row"><span title="${esc(g.label)}" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(g.label)}</span><span class="bar" style="width:${Math.max(4,g.n/maxN*100)}%">${g.byL.map((c,i)=>c?`<i style="width:${c/g.n*100}%;background:${lc(i)}"></i>`:'').join('')}</span><span class="n">${g.n}</span></div>`).join('');
+  return groups.map(g=>`<div class="row"><span title="${esc(g.label)}" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(g.label)}</span><span class="bar" style="width:${Math.max(4,g.n/maxN*100)}%">${g.byL.map((c,i)=>c?`<i style="width:${c/g.n*100}%;background:${i===g.byL.length-1?'var(--pos)':lc(i)}"></i>`:'').join('')}</span><span class="n">${g.n}</span></div>`).join('');
 }
 function group(list,keyFn){
-  const m=new Map();const nl=Math.max(S.levels.length,...list.map(e=>e.li+1),1);
-  for(const e of list){const k=keyFn(e);if(!m.has(k))m.set(k,{label:k,n:0,byL:Array(nl).fill(0)});const g=m.get(k);g.n++;g.byL[Math.min(e.li,nl-1)]++}
+  /* byL: one slot per level, plus a last slot for positives */
+  const m=new Map();const nl=Math.max(S.levels.length,...list.filter(e=>!isPos(e)).map(e=>e.li+1),1);
+  for(const e of list){const k=keyFn(e);if(!m.has(k))m.set(k,{label:k,n:0,byL:Array(nl+1).fill(0)});const g=m.get(k);g.n++;g.byL[isPos(e)?nl:Math.min(e.li,nl-1)]++}
   return [...m.values()].sort((a,b)=>b.n-a.n);
 }
 function renderHistory(){
   fillFilters();const list=filtered();
   if(!list.length){$('#hist').innerHTML='<div class="empty">No records match these filters.</div>';return}
   const bs=group(list,e=>e.name), bt=group(list,e=>e.type);
-  const legend=`<div class="legend">${S.levels.map((l,i)=>`<span><i class="dot" style="background:${lc(i)}"></i>${esc(l.label)}</span>`).join('')}</div>`;
-  $('#hist').innerHTML=`<p class="hint" style="font-size:16px;color:var(--ink)"><b>${list.length}</b> infraction${list.length===1?'':'s'} · <b>${bs.length}</b> student${bs.length===1?'':'s'}</p>
-  <div class="cols"><div class="panel"><h3>By student</h3>${legend}${barRows(bs,bs[0].n)}</div><div class="panel"><h3>By infraction type</h3>${legend}${barRows(bt,bt[0].n)}</div></div>
-  <div class="tablewrap"><table class="stack"><thead><tr><th>Date</th><th>Time</th><th>Student</th><th>Infraction</th><th>Level</th><th>Note</th><th></th></tr></thead><tbody>
-  ${list.map(e=>`<tr><td class="t">${fmtD(e.ts)}</td><td class="t">${fmtT(e.ts)}</td><td>${esc(e.name)}</td><td>${esc(e.type)}</td><td><span class="chip" style="background:${lc(e.li)}">${esc(e.level)}</span></td><td style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(e.note||'')}</td><td style="white-space:nowrap"><button class="x nb" data-note="${e.k}|${e.id}" aria-label="${e.note?'Edit':'Add'} note">✎</button><button class="x" data-del="${e.k}|${e.id}" aria-label="Delete entry">×</button></td></tr>`).join('')}
+  const P=list.filter(isPos).length,C=list.length-P;
+  const legend=`<div class="legend">${P?'<span><i class="dot" style="background:var(--pos)"></i>Positive</span>':''}${C?S.levels.map((l,i)=>`<span><i class="dot" style="background:${lc(i)}"></i>${esc(l.label)}</span>`).join(''):''}</div>`;
+  $('#hist').innerHTML=`<p class="hint" style="font-size:16px;color:var(--ink)"><b>${P}</b> positive · <b>${C}</b> infraction${C===1?'':'s'}${P&&C?` · ratio <b>${ratioText(P,C)}</b>`:''} · <b>${bs.length}</b> student${bs.length===1?'':'s'}</p>
+  <div class="cols"><div class="panel"><h3>By student</h3>${legend}${barRows(bs,bs[0].n)}</div><div class="panel"><h3>By behavior</h3>${legend}${barRows(bt,bt[0].n)}</div></div>
+  <div class="tablewrap"><table class="stack"><thead><tr><th>Date</th><th>Time</th><th>Student</th><th>Behavior</th><th>Level</th><th>Note</th><th></th></tr></thead><tbody>
+  ${list.map(e=>`<tr><td class="t">${fmtD(e.ts)}</td><td class="t">${fmtT(e.ts)}</td><td>${esc(e.name)}</td><td>${esc(e.type)}</td><td><span class="chip" style="background:${ec(e)}">${esc(elab(e))}</span></td><td style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(e.note||'')}</td><td style="white-space:nowrap"><button class="x nb" data-note="${e.k}|${e.id}" aria-label="${e.note?'Edit':'Add'} note">✎</button><button class="x" data-del="${e.k}|${e.id}" aria-label="Delete entry">×</button></td></tr>`).join('')}
   </tbody></table></div>`;
 }
 function editList(arr,kind,withSw){
@@ -353,6 +419,7 @@ function renderSetup(force){
   if(!force&&document.activeElement&&$('#v-setup').contains(document.activeElement))return;
   $('#classname').value=S.className||'';
   $('#ed-students').innerHTML=editList(S.students,'students',false);
+  $('#ed-expectations').innerHTML=editList(S.expectations,'expectations',false);
   $('#ed-types').innerHTML=editList(S.types,'types',false);
   $('#ed-levels').innerHTML=editList(S.levels,'levels',true);
 }
@@ -360,26 +427,30 @@ function renderAll(){renderToday();renderHistory();renderSetup()}
 
 /* ---------- events ---------- */
 function show(tab){
-  for(const t of ['today','history','trends','setup']){$('#v-'+t).hidden=t!==tab;$('#tab-'+t).setAttribute('aria-selected',t===tab)}
+  for(const t of ['pbis','today','history','trends','setup']){$('#v-'+t).hidden=t!==tab;$('#tab-'+t).setAttribute('aria-selected',t===tab)}
+  try{history.replaceState(null,'',tab==='pbis'?location.pathname+location.search:'#'+(tab==='today'?'log':tab))}catch(e){}
+  window.scrollTo(0,0);
   if(tab==='history')renderHistory();if(tab==='trends')renderTrends();if(tab==='setup')renderSetup(true);
 }
 document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b)show(b.dataset.tab)});
 document.addEventListener('click',e=>{
   const g=e.target.closest('[data-goto]');if(g)show(g.dataset.goto);
-  const k=e.target.closest('.kid');if(k)openSheet(k.dataset.sid);
+  const k=e.target.closest('.kid');if(k){if(k.dataset.psid)openSheet(k.dataset.psid,true);else openSheet(k.dataset.sid)}
   const nb=e.target.closest('[data-note]');if(nb){const [nk,nid]=nb.dataset.note.split('|');openNote(nk,nid)}
   const d=e.target.closest('[data-del]');
   if(d){if(!d.classList.contains('armed')){d.classList.add('armed');d.textContent='Delete';setTimeout(()=>{if(d.isConnected){d.classList.remove('armed');d.textContent='×'}},3000)}else{const [dk,id]=d.dataset.del.split('|');removeEntry(dk,id)}}
   const r=e.target.closest('[data-rm]');
   if(r){if(!r.classList.contains('armed')){r.classList.add('armed');r.textContent='Remove';setTimeout(()=>{if(r.isConnected){r.classList.remove('armed');r.textContent='×'}},3000)}
-    else{const kind=r.dataset.rm;if(kind==='levels'&&S.levels.length<=1)return;S[kind]=S[kind].filter(x=>x.id!==r.dataset.id);saveSettings();renderSetup(true);renderToday()}}
+    else{const kind=r.dataset.rm;if(kind==='levels'&&S.levels.length<=1)return;if(kind==='expectations'&&S.expectations.length<=1)return;S[kind]=S[kind].filter(x=>x.id!==r.dataset.id);saveSettings();renderSetup(true);renderToday()}}
 });
 $('#sh-opts').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||!cur)return;
   if(b.dataset.savenote){const {k,id}=cur.edit;const v=noteVal();closeSheet();setNote(k,id,v);return}
   if(b.dataset.addnote){cur.noteOpen=true;drawSheet();return}
   if(b.dataset.back){cur.note=noteVal();cur.ty=null;drawSheet();return}
-  if(b.dataset.ty){cur.ty=S.types.find(t=>t.id===b.dataset.ty);drawSheet();return}
+  if(b.dataset.allkinds){cur.note=noteVal();cur.noteOpen=false;cur.posOnly=false;drawSheet();return}
+  if(b.dataset.ex){const ex=S.expectations.find(x=>x.id===b.dataset.ex);if(!ex)return;const {st}=cur;const note=noteVal();closeSheet();logPos(st,ex,note);return}
+  if(b.dataset.ty){cur.note=noteVal();cur.noteOpen=!!cur.note;cur.ty=S.types.find(t=>t.id===b.dataset.ty);drawSheet();return}
   if(b.dataset.li!=null){const {st,ty}=cur;const note=noteVal();closeSheet();logIt(st,ty,+b.dataset.li,note)}
 });
 $('#sh-close').addEventListener('click',closeSheet);
@@ -387,10 +458,10 @@ $('#scrim').addEventListener('click',e=>{if(e.target.id==='scrim')closeSheet()})
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&cur)closeSheet()});
 $('#toast-note').addEventListener('click',()=>{$('#toast').classList.remove('show');if(lastAdded)openNote(lastAdded.k,lastAdded.id)});
 $('#toast-undo').addEventListener('click',()=>{if(lastAdded){removeEntry(lastAdded.k,lastAdded.id);lastAdded=null}$('#toast').classList.remove('show')});
-for(const id of ['#f-range','#f-student','#f-type'])$(id).addEventListener('change',renderHistory);
+for(const id of ['#f-range','#f-student','#f-type','#f-kind'])$(id).addEventListener('change',renderHistory);
 $('#copycsv').addEventListener('click',async()=>{
   const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
-  const csv=['Date,Time,Student,Infraction,Level,Note',...filtered().map(e=>[dayKey(e.ts),fmtT(e.ts),e.name,e.type,e.level,e.note||''].map(q).join(','))].join('\n');
+  const csv=['Date,Time,Student,Kind,Behavior,Level,Note',...filtered().map(e=>[dayKey(e.ts),fmtT(e.ts),e.name,isPos(e)?'Positive':'Infraction',e.type,e.level||'',e.note||''].map(q).join(','))].join('\n');
   try{await navigator.clipboard.writeText(csv);$('#copycsv').textContent='Copied ✓';setTimeout(()=>$('#copycsv').textContent='Copy as CSV',2000);$('#copywrap').hidden=true}
   catch(err){$('#copybox').value=csv;$('#copywrap').hidden=false;$('#copybox').select()}
 });
@@ -407,10 +478,10 @@ $('#addbulk').addEventListener('click',()=>{
 });
 $('#sortaz').addEventListener('click',()=>{S.students.sort((a,b)=>a.name.localeCompare(b.name));saveSettings();renderSetup(true);renderToday()});
 const adder=(btn,inp,kind)=>{const go=()=>{const v=$(inp).value.trim();if(!v)return;S[kind].push({id:rid(),label:v});$(inp).value='';saveSettings();renderSetup(true)};$(btn).addEventListener('click',go);$(inp).addEventListener('keydown',e=>{if(e.key==='Enter')go()})};
-adder('#add-type','#new-type','types');adder('#add-level','#new-level','levels');
+adder('#add-type','#new-type','types');adder('#add-level','#new-level','levels');adder('#add-exp','#new-exp','expectations');
 
 /* ---------- start ---------- */
-function applySettings(v){if(!v)return;const d=defaults();S={className:v.className||'',students:Array.isArray(v.students)?v.students.map(s=>({...s})):[],types:Array.isArray(v.types)?v.types.map(t=>({...t})):d.types,levels:Array.isArray(v.levels)&&v.levels.length?v.levels.map(l=>({...l})):d.levels}}
+function applySettings(v){if(!v)return;const d=defaults();S={className:v.className||'',students:Array.isArray(v.students)?v.students.map(s=>({...s})):[],expectations:Array.isArray(v.expectations)&&v.expectations.length?v.expectations.map(x=>({...x})):d.expectations,types:Array.isArray(v.types)?v.types.map(t=>({...t})):d.types,levels:Array.isArray(v.levels)&&v.levels.length?v.levels.map(l=>({...l})):d.levels}}
 function startLocal(msg){mode='local';const saved=lsGet();if(saved){applySettings(saved.settings);days=saved.days||{};for(const id of saved.gone||[])gone.add(id);lastBackup=saved.lastBackup||null}
   banner(msg+backupNote());renderAll();
   /* Ask the browser to treat this data as important so it is not cleared to free up space. */
@@ -422,6 +493,7 @@ function backupNote(){
   const age=Math.floor((Date.now()-lastBackup)/864e5);return age>=7?' Your last backup was '+age+' days ago.':'';
 }
 startLocal('Records are saved only in this browser on this device. Use Backup on the Class setup tab to keep a copy.');
+{const h=location.hash.slice(1),m={log:'today',today:'today',history:'history',trends:'trends',setup:'setup'};if(m[h])show(m[h])}
 
 /* ---------- backup (stand-alone version) ---------- */
 document.getElementById('bk-save').addEventListener('click',()=>{
@@ -459,27 +531,28 @@ function rangeStart(r,list,end){
 function trendData(sid,r){
   const all=allEntries().filter(e=>!sid||e.sid===sid);
   const end=mid(Date.now()),start=rangeStart(r,all,end);
-  const list=all.filter(e=>e.ts>=start.getTime());
-  const dl=dayList(start,end,list);const nl=Math.max(S.levels.length,...list.map(e=>e.li+1),1);
-  const per=new Map(dl.map(k=>[k,{k,n:0,byL:Array(nl).fill(0)}]));
-  for(const e of list){const p=per.get(dayKey(e.ts));p.n++;p.byL[Math.min(e.li,nl-1)]++}
-  return {list,dl,per:[...per.values()],nl,start,end};
+  const list=all.filter(e=>e.ts>=start.getTime()),neg=list.filter(e=>!isPos(e));
+  const dl=dayList(start,end,list);const nl=Math.max(S.levels.length,...neg.map(e=>e.li+1),1);
+  const per=new Map(dl.map(k=>[k,{k,n:0,pos:0,byL:Array(nl).fill(0)}]));
+  for(const e of list){const p=per.get(dayKey(e.ts));if(isPos(e))p.pos++;else{p.n++;p.byL[Math.min(e.li,nl-1)]++}}
+  return {list,neg,dl,per:[...per.values()],nl,start,end};
 }
 function trendSvg(per,nl){
   const W=1000,H=280,L=40,B=34,T=12,n=per.length;if(!n)return'';
-  const max=Math.max(1,...per.map(p=>p.n)),step=max<=5?1:max<=10?2:Math.ceil(max/5);const top=Math.ceil(max/step)*step;
-  const cw=(W-L)/n,bw=Math.max(2,Math.min(28,cw*.7)),y=v=>T+(H-T-B)*(1-v/top);
+  const max=Math.max(1,...per.map(p=>Math.max(p.n,p.pos))),step=max<=5?1:max<=10?2:Math.ceil(max/5);const top=Math.ceil(max/step)*step;
+  const cw=(W-L)/n,bw=Math.max(1.5,Math.min(14,cw*.36)),gap=Math.min(2,cw*.04),y=v=>T+(H-T-B)*(1-v/top);
   let g='';for(let v=0;v<=top;v+=step)g+=`<line x1="${L}" x2="${W}" y1="${y(v)}" y2="${y(v)}" class="gl"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end" class="ax">${v}</text>`;
   let bars='',labs='';const every=Math.ceil(n/12);
-  per.forEach((p,i)=>{const x=L+i*cw+(cw-bw)/2;let acc=0;
-    p.byL.forEach((c,li)=>{if(!c)return;bars+=`<rect x="${x.toFixed(1)}" y="${y(acc+c).toFixed(1)}" width="${bw.toFixed(1)}" height="${(y(acc)-y(acc+c)).toFixed(1)}" fill="${lc(li)}"><title>${esc(fmtD(keyDate(p.k)))}: ${c} ${esc(S.levels[li]?.label||'')}</title></rect>`;acc+=c});
+  per.forEach((p,i)=>{const x0=L+i*cw+(cw-2*bw-gap)/2,x1=x0+bw+gap;let acc=0;
+    if(p.pos)bars+=`<rect x="${x0.toFixed(1)}" y="${y(p.pos).toFixed(1)}" width="${bw.toFixed(1)}" height="${(y(0)-y(p.pos)).toFixed(1)}" fill="var(--pos)"><title>${esc(fmtD(keyDate(p.k)))}: ${p.pos} positive</title></rect>`;
+    p.byL.forEach((c,li)=>{if(!c)return;bars+=`<rect x="${x1.toFixed(1)}" y="${y(acc+c).toFixed(1)}" width="${bw.toFixed(1)}" height="${(y(acc)-y(acc+c)).toFixed(1)}" fill="${lc(li)}"><title>${esc(fmtD(keyDate(p.k)))}: ${c} ${esc(S.levels[li]?.label||'')}</title></rect>`;acc+=c});
     if(i%every===0){const d=keyDate(p.k);labs+=`<text x="${(L+i*cw+cw/2).toFixed(1)}" y="${H-12}" text-anchor="middle" class="ax">${d.getMonth()+1}/${d.getDate()}</text>`}});
-  /* 5-school-day rolling average */
+  /* 5-school-day rolling average of corrections */
   const avg=per.map((p,i)=>{const s=per.slice(Math.max(0,i-4),i+1);return s.reduce((a,b)=>a+b.n,0)/s.length});
-  const line=n>1?`<polyline class="avg" points="${avg.map((a,i)=>`${(L+i*cw+cw/2).toFixed(1)},${y(a).toFixed(1)}`).join(' ')}"/>`:'';
-  return `<svg viewBox="0 0 ${W} ${H}" class="chart" role="img" aria-label="Infractions per school day">${g}${bars}${line}${labs}</svg>`;
+  const line=n>1&&per.some(p=>p.n)?`<polyline class="avg" points="${avg.map((a,i)=>`${(L+i*cw+cw/2).toFixed(1)},${y(a).toFixed(1)}`).join(' ')}"/>`:'';
+  return `<svg viewBox="0 0 ${W} ${H}" class="chart" role="img" aria-label="Positive and corrective entries per school day">${g}${bars}${line}${labs}</svg>`;
 }
-function simpleRows(rows){const max=Math.max(1,...rows.map(r=>r.n));return rows.map(r=>`<div class="row"><span>${esc(r.label)}</span><span class="bar" style="width:${Math.max(r.n?4:0,r.n/max*100)}%"><i style="width:100%;background:var(--accent)"></i></span><span class="n">${r.fmt??r.n}</span></div>`).join('')}
+function simpleRows(rows,color){const max=Math.max(1,...rows.map(r=>r.n));return rows.map(r=>`<div class="row"><span>${esc(r.label)}</span><span class="bar" style="width:${Math.max(r.n?4:0,r.n/max*100)}%"><i style="width:100%;background:${color||'var(--accent)'}"></i></span><span class="n">${r.fmt??r.n}</span></div>`).join('')}
 function hourLabel(h){return new Date(2000,0,1,h).toLocaleTimeString([], {hour:'numeric'})}
 function patterns(list,dl){
   const hours=new Map();for(const e of list){const h=new Date(e.ts).getHours();hours.set(h,(hours.get(h)||0)+1)}
@@ -495,30 +568,39 @@ function fillTrendStudents(){
 }
 function renderTrends(){
   fillTrendStudents();
-  const sid=$('#t-student').value,r=$('#t-range').value,{list,dl,per,nl}=trendData(sid,r);
+  const sid=$('#t-student').value,r=$('#t-range').value,{list,neg,dl,per,nl}=trendData(sid,r);
   const who=sid?studentNames().get(sid):'the whole class';
   if(!list.length){$('#trend').innerHTML=`<div class="empty">No records for ${esc(who)} in this period.</div>`;return}
-  const avg=list.length/dl.length,withAny=per.filter(p=>p.n).length,busiest=per.reduce((a,b)=>b.n>a.n?b:a);
+  const P=list.length-neg.length,C=neg.length;
+  const avg=C/dl.length,withAny=per.filter(p=>p.n).length;
   const h=Math.floor(per.length/2);let change='';
-  if(per.length>=6){const a=per.slice(0,h).reduce((s,p)=>s+p.n,0)/h,b=per.slice(h).reduce((s,p)=>s+p.n,0)/(per.length-h);
+  if(C&&per.length>=6){const a=per.slice(0,h).reduce((s,p)=>s+p.n,0)/h,b=per.slice(h).reduce((s,p)=>s+p.n,0)/(per.length-h);
     change=a===0?(b>0?'Up from zero':'No change'):(Math.abs(b-a)/a<.1?'About the same':((b>a?'Up ':'Down ')+Math.round(Math.abs(b-a)/a*100)+'%'));}
-  const {hrows,wrows}=patterns(list,dl);
+  const {hrows,wrows}=patterns(neg,dl);
   const lv=S.levels.map((l,i)=>`<span><i class="dot" style="background:${lc(i)}"></i>${esc(l.label)}</span>`).join('');
-  const legend=`<div class="legend">${lv}</div>`,chartLegend=`<div class="legend">${lv}<span><i class="avgkey"></i>5-day average</span></div>`;
-  const types=group(list,e=>e.type),studs=sid?null:group(list,e=>e.name).slice(0,8);
+  const posKey='<span><i class="dot" style="background:var(--pos)"></i>Positive</span>';
+  const legend=`<div class="legend">${lv}</div>`,chartLegend=`<div class="legend">${posKey}${lv}<span><i class="avgkey"></i>5-day average of corrections</span></div>`;
+  const types=group(neg,e=>e.type),exps=group(list.filter(isPos),e=>e.type);
+  const studs=sid||!C?null:group(neg,e=>e.name).slice(0,8);
+  let ack=null;
+  if(!sid&&S.students.length){const c=new Map(S.students.map(s=>[s.id,0]));for(const e of list)if(isPos(e)&&c.has(e.sid))c.set(e.sid,c.get(e.sid)+1);
+    ack=S.students.map(s=>({label:s.name,n:c.get(s.id)})).sort((a,b)=>a.n-b.n||a.label.localeCompare(b.label)).slice(0,10)}
   $('#trend').innerHTML=`<div class="stats">
-    <div class="stat"><b>${list.length}</b><span>infraction${list.length===1?'':'s'}</span></div>
-    <div class="stat"><b>${avg.toFixed(1)}</b><span>per school day</span></div>
-    <div class="stat"><b>${withAny} of ${dl.length}</b><span>days with at least one</span></div>
-    <div class="stat"><b>${busiest.n}</b><span>on the busiest day (${esc(fmtD(keyDate(busiest.k)))})</span></div>
-    ${change?`<div class="stat"><b>${change}</b><span>second half vs. first half</span></div>`:''}
+    <div class="stat"><b>${ratioText(P,C)}</b><span>positive to corrective (goal ${GOAL} : 1)</span></div>
+    <div class="stat"><b>${P}</b><span>positive acknowledgment${P===1?'':'s'}</span></div>
+    <div class="stat"><b>${C}</b><span>infraction${C===1?'':'s'}</span></div>
+    <div class="stat"><b>${avg.toFixed(1)}</b><span>infractions per school day</span></div>
+    <div class="stat"><b>${withAny} of ${dl.length}</b><span>days with an infraction</span></div>
+    ${change?`<div class="stat"><b>${change}</b><span>infractions, second half vs. first half</span></div>`:''}
   </div>
   <div class="panel"><h3>Per school day · ${esc(who)}</h3>${chartLegend}<div class="chartwrap">${trendSvg(per,nl)}</div></div>
   <div class="cols" style="margin-top:16px">
-    <div class="panel"><h3>Time of day</h3>${simpleRows(hrows)}</div>
-    <div class="panel"><h3>Day of the week <span class="hint" style="font-weight:400">average per day</span></h3>${simpleRows(wrows.map(w=>({label:w.label,n:w.avg,fmt:w.avg.toFixed(1)})))}</div>
-    <div class="panel"><h3>By infraction type</h3>${legend}${barRows(types,types[0].n)}</div>
-    ${studs?`<div class="panel"><h3>Students with the most entries</h3>${legend}${barRows(studs,studs[0].n)}</div>`:''}
+    ${exps.length?`<div class="panel"><h3>Positive by expectation</h3>${barRows(exps,exps[0].n)}</div>`:''}
+    ${ack?`<div class="panel"><h3>Fewest acknowledgments <span class="hint" style="font-weight:400">who might be getting missed</span></h3>${simpleRows(ack,'var(--pos)')}</div>`:''}
+    ${C?`<div class="panel"><h3>Infractions by time of day</h3>${simpleRows(hrows)}</div>
+    <div class="panel"><h3>Infractions by weekday <span class="hint" style="font-weight:400">average per day</span></h3>${simpleRows(wrows.map(w=>({label:w.label,n:w.avg,fmt:w.avg.toFixed(1)})))}</div>
+    <div class="panel"><h3>By infraction type</h3>${legend}${barRows(types,types[0].n)}</div>`:''}
+    ${studs?`<div class="panel"><h3>Students with the most infractions</h3>${legend}${barRows(studs,studs[0].n)}</div>`:''}
   </div>`;
 }
 
@@ -561,30 +643,33 @@ function xlsx(sheets){
 }
 function buildWorkbook(list,start,end){
   list=list.slice().sort((a,b)=>a.ts-b.ts);
+  const neg=list.filter(e=>!isPos(e)),pos=list.filter(isPos);
   const H=a=>a.map(v=>({v,s:1})),levels=S.levels.map(l=>l.label);const nl=levels.length;
   const dl=dayList(start,end,list),li=e=>Math.min(e.li,nl-1);
-  const recs=[H(['Date','Day','Time','Student','Infraction','Level','Level number','Note']),...list.map(e=>[{v:serial(e.ts),s:2},WD[new Date(e.ts).getDay()],{v:tfrac(e.ts),s:3},e.name,e.type,e.level,e.li+1,e.note||''])];
-  const per=new Map(dl.map(k=>[k,{n:0,byL:Array(nl).fill(0)}]));for(const e of list){const p=per.get(dayKey(e.ts));p.n++;p.byL[li(e)]++}
-  const daily=[H(['Date','Day','Total',...levels]),...dl.map(k=>{const d=keyDate(k),p=per.get(k);return [{v:serial(d),s:2},WD[d.getDay()],p.n,...p.byL]})];
+  const rat=(p,c)=>c?{v:+(p/c).toFixed(2),s:4}:'';
+  const recs=[H(['Date','Day','Time','Student','Kind','Behavior','Level','Level number','Note']),...list.map(e=>[{v:serial(e.ts),s:2},WD[new Date(e.ts).getDay()],{v:tfrac(e.ts),s:3},e.name,isPos(e)?'Positive':'Infraction',e.type,e.level||'',isPos(e)?'':e.li+1,e.note||''])];
+  const per=new Map(dl.map(k=>[k,{n:0,pos:0,byL:Array(nl).fill(0)}]));for(const e of list){const p=per.get(dayKey(e.ts));if(isPos(e))p.pos++;else{p.n++;p.byL[li(e)]++}}
+  const daily=[H(['Date','Day','Positive','Infractions',...levels,'Positive per infraction']),...dl.map(k=>{const d=keyDate(k),p=per.get(k);return [{v:serial(d),s:2},WD[d.getDay()],p.pos,p.n,...p.byL,rat(p.pos,p.n)]})];
   const names=new Map();for(const e of list)if(!names.has(e.sid))names.set(e.sid,e.name);
   const ids=[...names.keys()].sort((a,b)=>names.get(a).localeCompare(names.get(b)));
-  const cnt=new Map();for(const e of list){const k=dayKey(e.ts)+'|'+e.sid;cnt.set(k,(cnt.get(k)||0)+1)}
-  const byStud=[H(['Date','Day',...ids.map(i=>names.get(i)),'Class total']),...dl.map(k=>{const d=keyDate(k);return [{v:serial(d),s:2},WD[d.getDay()],...ids.map(i=>cnt.get(k+'|'+i)||0),per.get(k).n]})];
-  const summ=[H(['Student','Total',...levels,'Days with an entry','Average per school day','Most common infraction','First entry','Most recent entry'])];
-  for(const id of ids){const es=list.filter(e=>e.sid===id),bl=Array(nl).fill(0),ty=new Map(),ds=new Set();
-    for(const e of es){bl[li(e)]++;ty.set(e.type,(ty.get(e.type)||0)+1);ds.add(dayKey(e.ts))}
-    const top=[...ty].sort((a,b)=>b[1]-a[1])[0];
-    summ.push([names.get(id),es.length,...bl,ds.size,{v:+(es.length/dl.length).toFixed(2),s:4},top?`${top[0]} (${top[1]})`:'',{v:serial(es[0].ts),s:2},{v:serial(es[es.length-1].ts),s:2}])}
-  const {hrows,wrows}=patterns(list,dl);
+  const grid=src=>{const cnt=new Map(),tot=new Map();for(const e of src){const k=dayKey(e.ts);cnt.set(k+'|'+e.sid,(cnt.get(k+'|'+e.sid)||0)+1);tot.set(k,(tot.get(k)||0)+1)}
+    return [H(['Date','Day',...ids.map(i=>names.get(i)),'Class total']),...dl.map(k=>{const d=keyDate(k);return [{v:serial(d),s:2},WD[d.getDay()],...ids.map(i=>cnt.get(k+'|'+i)||0),tot.get(k)||0]})]};
+  const summ=[H(['Student','Positive','Infractions','Positive per infraction',...levels,'Days with an infraction','Infractions per school day','Most common infraction','Most common positive','First entry','Most recent entry'])];
+  const top=m=>{const t=[...m].sort((a,b)=>b[1]-a[1])[0];return t?`${t[0]} (${t[1]})`:''};
+  for(const id of ids){const es=list.filter(e=>e.sid===id),ns=es.filter(e=>!isPos(e)),ps=es.length-ns.length,bl=Array(nl).fill(0),ty=new Map(),py=new Map(),ds=new Set();
+    for(const e of es){if(isPos(e)){py.set(e.type,(py.get(e.type)||0)+1);continue}bl[li(e)]++;ty.set(e.type,(ty.get(e.type)||0)+1);ds.add(dayKey(e.ts))}
+    summ.push([names.get(id),ps,ns.length,rat(ps,ns.length),...bl,ds.size,{v:+(ns.length/dl.length).toFixed(2),s:4},top(ty),top(py),{v:serial(es[0].ts),s:2},{v:serial(es[es.length-1].ts),s:2}])}
+  const {hrows,wrows}=patterns(neg,dl);
   const pat=[H(['Time of day','Infractions','','Day of week','Infractions','School days','Average per day'])];
   for(let i=0;i<Math.max(hrows.length,wrows.length);i++){const h=hrows[i],w=wrows[i];
     pat.push([h?h.label:'',h?h.n:'','',w?w.label:'',w?w.n:'',w?w.days:'',w?{v:+w.avg.toFixed(2),s:4}:''])}
   return xlsx([
-    {name:'Daily totals',rows:daily,widths:[16,7,8,...levels.map(()=>11)]},
-    {name:'By student per day',rows:byStud,widths:[16,7,...ids.map(()=>14),11]},
-    {name:'Student summary',rows:summ,widths:[22,8,...levels.map(()=>11),18,20,26,14,16],filter:true},
+    {name:'Daily totals',rows:daily,widths:[16,7,9,11,...levels.map(()=>11),20]},
+    {name:'Positive by student',rows:grid(pos),widths:[16,7,...ids.map(()=>14),11]},
+    {name:'Infractions by student',rows:grid(neg),widths:[16,7,...ids.map(()=>14),11]},
+    {name:'Student summary',rows:summ,widths:[22,9,11,20,...levels.map(()=>11),20,22,26,26,14,16],filter:true},
     {name:'Time and weekday',rows:pat,widths:[14,12,3,14,12,12,15]},
-    {name:'All records',rows:recs,widths:[16,7,11,22,24,12,13,50],filter:true},
+    {name:'All records',rows:recs,widths:[16,7,11,22,11,24,12,13,50],filter:true},
   ]);
 }
 function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
