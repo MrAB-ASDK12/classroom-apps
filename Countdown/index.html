@@ -721,6 +721,7 @@ function fillPicker(){
   if(keep) p.value=keep;
 }
 function showTab(t){
+  if(t==="setup" && !TEACHER) t="play";
   $("#play").hidden = t!=="play"; $("#setup").hidden = t!=="setup";
   $("#tabPlay").classList.toggle("on",t==="play"); $("#tabSetup").classList.toggle("on",t==="setup");
   if(t==="setup"){ openEditor(cur.id || VIDEOS[0].id); }
@@ -773,7 +774,20 @@ function confirmClear(){ // two clicks instead of a browser dialog
   clearArmed=Date.now(); toast("Click Clear again to erase this video's setup", true); return false;
 }
 
+/* Teacher mode: the Check button only shows in browsers that opened the page with ?teacher
+   (remembered on that browser). Open the page with ?student to hide it again. */
+function teacherMode(){
+  const q=new URLSearchParams(location.search);
+  try{
+    if(q.has("teacher")) localStorage.setItem("countdown-teacher","1");
+    if(q.has("student")) localStorage.removeItem("countdown-teacher");
+    return localStorage.getItem("countdown-teacher")==="1";
+  }catch(e){ return q.has("teacher"); }
+}
+const TEACHER = teacherMode();
+
 (async function(){
+  if(!TEACHER) $("#tabSetup").hidden = true;
   wire();
   await loadData();
   fillPicker();
