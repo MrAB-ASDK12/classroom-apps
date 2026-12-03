@@ -157,6 +157,7 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
 
   <section id="v-pdata" hidden>
     <div id="ratio" class="ratio"></div>
+    <p class="hint"><a href="#" data-goto-backup="1">Back up or restore your records</a></p>
     <p class="hint">PBIS guidance aims for about five positive acknowledgments for every correction. On the PBIS tab, a dashed card means that student has not been acknowledged yet today.</p>
     <h2>Today's log</h2>
     <div id="todaylog"></div>
@@ -172,6 +173,7 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
       <button class="btn ghost" id="copycsv">Copy as CSV</button>
     </div>
     <div id="copywrap" hidden><p class="hint">Copying isn't allowed here. Select all the text below and copy it, then paste it into a spreadsheet.</p><textarea class="copybox" id="copybox" readonly></textarea></div>
+    <p class="hint" style="margin-top:6px">The spreadsheet and CSV are reports. To save or move your records, use <a href="#" data-goto-backup="1">Backup and restore</a>.</p>
     <div id="hist"></div>
   </section>
 
@@ -181,7 +183,7 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
       <label class="f">Period<select id="t-range"><option value="14">Last 2 weeks</option><option value="30" selected>Last 30 days</option><option value="60">Last 60 days</option><option value="90">Last 90 days</option><option value="all">All records</option></select></label>
       <button class="btn" id="t-export">Download spreadsheet</button>
     </div>
-    <p class="hint">The spreadsheet has the same student and period as this page: daily positive and corrective totals with the ratio, each student per day, a summary per student, time-of-day and weekday patterns, and every record. It opens in Excel or Google Sheets.</p>
+    <p class="hint">The spreadsheet has the same student and period as this page: daily positive and corrective totals with the ratio, each student per day, a summary per student, time-of-day and weekday patterns, and every record. It opens in Excel or Google Sheets. It's a report only; to save or move your records, use <a href="#" data-goto-backup="1">Backup and restore</a>.</p>
     <div id="trend"></div>
   </section>
 
@@ -204,9 +206,15 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
       <div><h2>Levels</h2><p class="hint">From least to most serious.</p><div class="edit" id="ed-levels"></div>
         <div class="addrow"><input type="text" id="new-level" placeholder="New level"><button class="btn" id="add-level">Add</button></div></div>
     </div>
-      <h2>Backup</h2>
-    <p class="hint">Your records live only in this browser. Download a backup now and then, and keep it somewhere safe, such as your school drive. Restoring a backup replaces what is in this browser.</p>
-    <div class="addrow"><button class="btn" id="bk-save">Download backup</button><button class="btn ghost" id="bk-load">Restore from a backup file</button><input type="file" id="bk-file" accept=".json,application/json" hidden></div>
+      <h2 id="backup">Backup and restore</h2>
+    <p class="hint">Your records live only on this device. A backup holds your whole class: students, lists and every record. Save one now and then somewhere safe, such as your school Google Drive. Restoring a backup replaces what is on this device. (The spreadsheet on History and Trends is a report for reading. It can't be restored.)</p>
+    <div class="addrow"><button class="btn" id="bk-save">Download backup file</button><button class="btn ghost" id="bk-copy">Copy backup text</button></div>
+    <div class="addrow"><button class="btn ghost" id="bk-load">Restore from a backup file</button><button class="btn ghost" id="bk-paste">Paste backup text</button><input type="file" id="bk-file" accept=".json,application/json,text/plain" hidden></div>
+    <div id="bk-box" hidden style="margin-top:10px">
+      <p class="hint" id="bk-msg" style="margin:0 0 6px"></p>
+      <textarea id="bk-text" spellcheck="false" style="font-family:ui-monospace,Menlo,monospace;font-size:13px;min-height:140px"></textarea>
+      <div class="addrow"><button class="btn" id="bk-restore">Restore this backup</button><button class="btn ghost" id="bk-close">Close</button></div>
+    </div>
   </section>
 </main>
 
@@ -498,20 +506,44 @@ startLocal('Records are saved only in this browser on this device. Use Backup on
 {const h=location.hash.slice(1),m={pdata:'pdata',log:'pbis',today:'pbis',history:'history',trends:'trends',setup:'setup'};if(m[h])show(m[h])}
 
 /* ---------- backup (stand-alone version) ---------- */
-document.getElementById('bk-save').addEventListener('click',()=>{
-  const blob=new Blob([JSON.stringify({app:'behavior-log',v:1,savedAt:new Date().toISOString(),settings:S,days},null,1)],{type:'application/json'});
-  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
-  a.download='behavior-log-backup-'+new Date().toISOString().slice(0,10)+'.json';lastBackup=Date.now();persistLocal();banner('Backup downloaded. Keep the file somewhere safe, like your school drive.');document.body.appendChild(a);a.click();
+const bkText=()=>JSON.stringify({app:'behavior-log',v:1,savedAt:new Date().toISOString(),settings:S,days});
+const bkName=()=>'howl-log-backup-'+new Date().toISOString().slice(0,10)+'.json';
+const markBackedUp=()=>{lastBackup=Date.now();persistLocal()};
+document.getElementById('bk-save').addEventListener('click',async()=>{
+  const txt=bkText(),standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+  /* Home Screen apps on iPhone can't download files; use the Share sheet (Save to Files, Drive, email) */
+  if(standalone&&navigator.canShare){
+    try{const f=new File([txt],bkName(),{type:'application/json'});
+      if(navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'HOWL Log backup'});markBackedUp();banner('Backup saved. Keep the file somewhere safe, like your school drive.');return}
+    }catch(e){if(e&&e.name==='AbortError')return}
+  }
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));
+  a.download=bkName();markBackedUp();banner('Backup downloaded. Keep the file somewhere safe, like your school drive.');document.body.appendChild(a);a.click();
   setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
 });
+const box=(msg,txt,restore)=>{$('#bk-box').hidden=false;$('#bk-msg').textContent=msg;$('#bk-text').value=txt;$('#bk-restore').hidden=!restore;$('#bk-text').readOnly=!restore};
+document.getElementById('bk-copy').addEventListener('click',async()=>{
+  const txt=bkText();
+  try{await navigator.clipboard.writeText(txt);markBackedUp();$('#bk-copy').textContent='Copied ✓';setTimeout(()=>$('#bk-copy').textContent='Copy backup text',2500);
+    banner('Backup copied. Paste it into an email to yourself or a Google Doc to keep it.');$('#bk-box').hidden=true}
+  catch(e){box('Your browser blocked copying. Select all of the text below and copy it.',txt,false);$('#bk-text').select();markBackedUp()}
+});
+document.getElementById('bk-paste').addEventListener('click',()=>{box('Paste your backup text below, then tap Restore this backup.','',true);$('#bk-text').focus()});
+document.getElementById('bk-close').addEventListener('click',()=>{$('#bk-box').hidden=true});
+document.getElementById('bk-restore').addEventListener('click',()=>restoreText($('#bk-text').value));
 document.getElementById('bk-load').addEventListener('click',()=>document.getElementById('bk-file').click());
 document.getElementById('bk-file').addEventListener('change',async e=>{
-  const f=e.target.files[0];e.target.value='';if(!f)return;
-  try{const d=JSON.parse(await f.text());if(d.app!=='behavior-log'||!d.settings)throw 0;
-    if(!confirm('Replace everything in this browser with the backup from '+(d.savedAt||'').slice(0,10)+'?'))return;
-    applySettings(d.settings);days=d.days||{};gone.clear();lsSet({settings:S,days,gone:[],lastBackup:Date.now()});lastBackup=Date.now();renderAll();banner('Backup restored.');
-  }catch(err){banner('That file is not a Behavior Log backup.')}
+  const f=e.target.files[0];e.target.value='';if(f)restoreText(await f.text());
 });
+function restoreText(t){
+  let d;try{d=JSON.parse((t||'').trim());if(d.app!=='behavior-log'||!d.settings)throw 0}
+  catch(err){banner('That isn\'t a HOWL Log backup. Use a backup file or backup text from this app (the spreadsheet can\'t be restored).');window.scrollTo(0,0);return}
+  const n=Object.values(d.days||{}).reduce((a,x)=>a+x.length,0);
+  if(!confirm('Replace everything on this device with the backup from '+((d.savedAt||'').slice(0,10)||'an unknown date')+'? It has '+(d.settings.students||[]).length+' students and '+n+' records.'))return;
+  applySettings(d.settings);days=d.days||{};gone.clear();lsSet({settings:S,days,gone:[],lastBackup:Date.now()});lastBackup=Date.now();renderAll();
+  $('#bk-box').hidden=true;banner('Backup restored: '+(S.students.length)+' students and '+n+' records.');window.scrollTo(0,0);
+}
+document.addEventListener('click',e=>{const g=e.target.closest('[data-goto-backup]');if(!g)return;e.preventDefault();show('setup');setTimeout(()=>document.getElementById('backup').scrollIntoView({block:'start'}),50)});
 
 /* ---------- trends & spreadsheet export ---------- */
 const WD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
