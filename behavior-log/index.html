@@ -324,7 +324,7 @@ function drawSheet(){
   }
   if(!ty){
     const exps=S.expectations.length?S.expectations.map(x=>`<button class="opt pos" data-ex="${x.id}">★ ${esc(x.label)}</button>`).join(''):'<p class="hint">No expectations yet. Add them in Class setup.</p>';
-    $('#sh-step').textContent='Green saves in one tap. Scroll down for infractions.';
+    $('#sh-step').textContent='HOWL · one tap saves it';
     $('#sh-opts').innerHTML=`${exps}<p class="grp" style="margin-top:18px">Infraction · then choose how serious</p>`+(S.types.length?S.types.map(t=>`<button class="opt" data-ty="${t.id}">${esc(t.label)}</button>`).join(''):'<p class="hint">No infraction types yet. Add some in Class setup.</p>');
     $('#sh-opts').scrollTop=0;$('.sheet').scrollTop=0;
   }else{
