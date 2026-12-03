@@ -99,7 +99,7 @@
   .vitem:hover{background:var(--panel2)}
   .vitem.on{background:var(--panel2);border-color:var(--tile-edge)}
   .vitem .dot{flex:none;width:34px;height:22px;border-radius:6px!important;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;background:#0d1a3a;border:1px solid var(--line)}
-  .vitem .dot.ok{background:var(--green);border-color:var(--green)}
+  .vitem .dot.ok{background:var(--green);border-color:var(--green);color:#fff}
   .vitem .dot.bad{background:var(--red);border-color:var(--red)}
   .vitem small{color:var(--muted);display:block}
   .form h3{margin:0 0 10px}
@@ -115,6 +115,11 @@
   .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
   .help{font-size:14px;color:var(--muted);line-height:1.55}
   .help b{color:var(--ink)}
+  .help p{margin:8px 0 0}
+  .srcnote{font-size:13px;color:var(--muted);margin:-4px 0 6px}
+  .srcnote.bad{color:#ff8a94}
+  a.btn{text-decoration:none;display:inline-block}
+  .form input[readonly],.form textarea[readonly]{opacity:.9}
   .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--green);color:#fff;padding:10px 18px;border-radius:10px;font-weight:700;opacity:0;transition:opacity .3s;pointer-events:none}
   .toast.show{opacity:1}
   [hidden]{display:none!important}
@@ -143,7 +148,7 @@
   <button class="btn" id="todayBtn" title="Go back to today's video">Today</button>
   <div class="tabs">
     <button class="btn on" id="tabPlay">Play</button>
-    <button class="btn" id="tabSetup">Setup</button>
+    <button class="btn" id="tabSetup">Check</button>
   </div>
 </header>
 
@@ -158,7 +163,7 @@
   <section class="card board">
     <div id="notSet" class="notset" hidden>
       This video hasn't been set up yet.<br>
-      Click <b>Setup</b> (top right) to type in its six numbers, the target, and Acer's working.
+      Fill in its row in the <b>Countdown</b> tab of your spreadsheet (six numbers, target and Acer's working), then click <b>Check</b> → <b>Reload from spreadsheet</b>.
     </div>
     <div id="boardInner">
       <div class="top-row">
@@ -238,31 +243,30 @@
   </section>
 
   <section class="card form">
-    <h3 id="fTitle">Set up a video</h3>
+    <h3 id="fTitle">Check a video</h3>
+    <div class="srcnote" id="srcNote">Loading your spreadsheet…</div>
     <label>The six numbers, left to right as they sit on the board (the page reveals them right to left)</label>
     <div class="nums" id="fNums"></div>
     <label for="fTarget">Target</label>
-    <input id="fTarget" type="number" min="1" max="999" inputmode="numeric">
-    <label for="fSteps">Acer's working: one step per line, written like <b>75 × 4 = 300</b> (you can type x or * for ×, / for ÷)</label>
-    <textarea id="fSteps" spellcheck="false" placeholder="75 x 4 = 300&#10;300 + 7 = 307"></textarea>
-    <label for="fNotes">Notes (optional, only you see these)</label>
-    <textarea id="fNotes"></textarea>
+    <input id="fTarget" type="number" readonly>
+    <label for="fSteps">Acer's working</label>
+    <textarea id="fSteps" spellcheck="false" readonly></textarea>
     <div class="check" id="fCheck"></div>
     <div class="row">
-      <button class="btn primary" id="fSave">Save this video</button>
-      <button class="btn" id="fPlay">Save &amp; play it</button>
-      <button class="btn" id="fClear">Clear</button>
+      <a class="btn primary" id="fOpenSheet" target="_blank" rel="noopener">Edit in the spreadsheet ↗</a>
+      <button class="btn" id="fReload">Reload from spreadsheet</button>
+      <button class="btn" id="fPlay">Play it</button>
     </div>
     <hr style="border:0;border-top:1px solid var(--line);margin:20px 0">
     <div class="help">
-      <b>Saving:</b> what you save stays in this browser on this computer. To use it on other computers (or on your GitHub site),
-      click <b>Download data file</b> and upload <b>countdown-data.json</b> into the same folder as this page.
-      <div class="row">
-        <button class="btn" id="exportBtn">Download data file</button>
-        <label class="btn" for="importFile" style="margin:0">Load data file…</label>
-        <input type="file" id="importFile" accept=".json,application/json" hidden>
-      </div>
-      <p><b>Today's video</b> rotates through the videos you've set up, one per day. The same video shows all day on every computer.</p>
+      <b>To finish a clip,</b> fill in its row in the <b>Countdown</b> tab of your spreadsheet:
+      <b>n1–n6</b> (left to right as on the board), <b>target</b>, and <b>Acer's working</b>,
+      one step per line (press Ctrl+Enter for a new line inside a cell) or separated by semicolons, like
+      <b>75 x 3 = 225; 225 + 8 = 233</b>.
+      <p>Then click <b>Reload from spreadsheet</b>. Google can take up to 5 minutes to pass on changes.
+      A clip joins the daily rotation once it shows a green ✓ here.</p>
+      <p><b>New clips:</b> add a row with its code, opening frame, link, and id. Put <b>no</b> in the
+      <b>in game?</b> column to leave a clip out.</p>
     </div>
   </section>
 </main>
@@ -271,7 +275,7 @@
 
 <script>
 /* ============ The Countdown videos (from Clip Shelf, Countdown board) ============ */
-const VIDEOS = [
+let VIDEOS = [   // fallback list, used only if the spreadsheet can't be reached
   {code:"1-1", id:"DSN1eUqCEmw", cap:"Rachel Riley sent Acer his own Countdown challenge ❤️"},
   {code:"2-1", id:"Dcg7rtGosQA", cap:"One large / Let's see what we get / This time"},
   {code:"3-1", id:"De-CJFCo7Gq", cap:"Next one! 3 large 3 small"},
@@ -292,6 +296,16 @@ const VIDEOS = [
   {code:"7-4", id:"Df7mkTkotn8", cap:"Smashed it 🦇"}
 ];
 const STORE_KEY = "countdown-challenge-data-v1";
+/* ============ Your spreadsheet (Instagram Links v.2.0 → Countdown tab) ============ */
+const SHEET_ID  = "19hMLEV8Iw2hiXWuEdVmNYFnWGpItF6fK8ECKJVcKREA";
+const SHEET_GID = "953193097";
+const SHEET_EDIT = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/edit#gid=${SHEET_GID}`;
+const SHEET_CSV = [
+  `https://docs.google.com/spreadsheets/d/${SHEET_ID}/pub?gid=${SHEET_GID}&single=true&output=csv`,
+  `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&gid=${SHEET_GID}`
+];
+const CACHE_KEY = "countdown-sheet-cache-v1";
+let SOURCE = {kind:"builtin", at:null};
 const igEmbed = id => `https://www.instagram.com/p/${id}/embed/`;
 const igUrl   = id => `https://www.instagram.com/reel/${id}/`;
 const $ = s => document.querySelector(s);
@@ -307,12 +321,83 @@ function mergeIn(src){
     if(!DATA[id] || (e.savedAt||0) > (DATA[id].savedAt||0)) DATA[id] = e;
   }
 }
+function parseCSV(text){
+  const rows=[]; let row=[], f="", q=false;
+  for(let i=0;i<text.length;i++){
+    const c=text[i];
+    if(q){ if(c==='"'){ if(text[i+1]==='"'){ f+='"'; i++; } else q=false; } else f+=c; }
+    else if(c==='"') q=true;
+    else if(c===','){ row.push(f); f=""; }
+    else if(c==='\n'||c==='\r'){ if(c==='\r'&&text[i+1]==='\n') i++; row.push(f); rows.push(row); row=[]; f=""; }
+    else f+=c;
+  }
+  if(f!==""||row.length){ row.push(f); rows.push(row); }
+  return rows;
+}
+function fromSheetRows(rows){
+  if(!rows.length) throw new Error("empty");
+  const head=rows[0].map(h=>h.trim().toLowerCase());
+  const col=name=>head.findIndex(h=>h.startsWith(name));
+  const c={code:col("code"), cap:col("opening"), link:col("link"), target:col("target"), steps:col("acer"),
+           notes:col("notes"), id:col("id"), use:col("in game"), n:[1,2,3,4,5,6].map(k=>col("n"+k))};
+  if(c.code<0 || (c.id<0 && c.link<0)) throw new Error("This doesn't look like the Countdown tab");
+  const videos=[], data={};
+  for(const r of rows.slice(1)){
+    const get=i=> i>=0 ? String(r[i]??"").trim() : "";
+    let id=get(c.id);
+    if(!id){ const m=get(c.link).match(/\/(?:p|reels?|tv)\/([A-Za-z0-9_-]{5,})/); if(m) id=m[1]; }
+    if(!id || /^n/i.test(get(c.use))) continue;
+    const code=get(c.code)||"?";
+    videos.push({code, id, cap:get(c.cap)||"Countdown"});
+    const nums=c.n.map(i=>get(i)).map(v=>v===""?"":Number(v));
+    if(nums.some(v=>v!=="") || get(c.target) || get(c.steps)){
+      data[id]={numbers:nums, target:get(c.target)===""?"":Number(get(c.target)), steps:get(c.steps), notes:get(c.notes), savedAt:0};
+    }
+  }
+  if(!videos.length) throw new Error("No clips found in the Countdown tab");
+  return {videos, data};
+}
+async function fetchSheet(){
+  let lastErr;
+  for(const url of SHEET_CSV){
+    try{
+      const r=await fetch(url+"&t="+Date.now(), {cache:"no-store"});
+      if(!r.ok) throw new Error("HTTP "+r.status);
+      const text=await r.text();
+      if(/^\s*</.test(text)) throw new Error("not shared");
+      return fromSheetRows(parseCSV(text));
+    }catch(e){ lastErr=e; }
+  }
+  throw lastErr;
+}
+function useSheet(sheet, kind, at){
+  VIDEOS=sheet.videos; DATA=sheet.data; SOURCE={kind, at};
+}
 async function loadData(){
+  try{
+    const sheet=await fetchSheet();
+    useSheet(sheet,"sheet",Date.now());
+    try{ localStorage.setItem(CACHE_KEY, JSON.stringify({at:Date.now(), ...sheet})); }catch(e){}
+    return;
+  }catch(e){ SOURCE.error=String(e.message||e); }
+  try{
+    const c=JSON.parse(localStorage.getItem(CACHE_KEY)||"null");
+    if(c && c.videos && c.videos.length){ const err=SOURCE.error; useSheet(c,"cache",c.at); SOURCE.error=err; return; }
+  }catch(e){}
+  // last resort: the old built-in list + data file
   try{
     const r = await fetch("countdown-data.json", {cache:"no-store"});
     if(r.ok){ const j = await r.json(); mergeIn(j.videos || j); }
-  }catch(e){ /* no data file yet: fine */ }
+  }catch(e){}
   mergeIn(readLocal());
+}
+function showSource(){
+  const el=$("#srcNote"); if(!el) return;
+  const t=SOURCE.at ? new Date(SOURCE.at).toLocaleTimeString([], {hour:"numeric", minute:"2-digit"}) : "";
+  el.classList.toggle("bad", SOURCE.kind!=="sheet");
+  el.textContent = SOURCE.kind==="sheet" ? `Read from your spreadsheet at ${t}. ${VIDEOS.length} clips, ${VIDEOS.filter(v=>isReady(v.id)).length} ready to play.`
+    : SOURCE.kind==="cache" ? `Couldn't reach the spreadsheet (${SOURCE.error}). Using the copy from ${new Date(SOURCE.at).toLocaleString()}.`
+    : `Couldn't reach the spreadsheet (${SOURCE.error||"not loaded"}). Is the Countdown tab published to the web?`;
 }
 
 /* ============ Maths: check a solution ============ */
@@ -334,7 +419,7 @@ function simulate(entry){
     for(let i=0;i<orig.length;i++) if(!orig[i].used && orig[i].v===val){ orig[i].used=true; return {k:"o",i}; }
     return null;
   };
-  const rows = String(entry.steps||"").split(/\n/).map(s=>s.trim()).filter(Boolean);
+  const rows = String(entry.steps||"").split(/[\n;,]+/).map(s=>s.trim()).filter(Boolean);
   rows.forEach((row,n)=>{
     const m = row.match(/^(\d+)\s*([+\-−–xX*×\/÷:])\s*(\d+)\s*=\s*(\d+)$/);
     if(!m){ out.errors.push(`Line ${n+1}: write it like “75 × 4 = 300”`); return; }
@@ -575,15 +660,16 @@ function openEditor(id){
   editId=id;
   const v=VIDEOS.find(x=>x.id===id), e=DATA[id]||{numbers:["","","","","",""],target:"",steps:"",notes:""};
   $("#fTitle").textContent = v.code+"  ·  “"+v.cap+"”";
-  $("#sCaption").textContent = "Watch this one while you fill in the form.";
+  $("#sCaption").textContent = "Watch this one while you fill in its row in the spreadsheet.";
   $("#sLink").href=igUrl(id);
   if($("#sig").dataset.id!==id){ $("#sig").src=igEmbed(id); $("#sig").dataset.id=id; }
   const nums=$("#fNums"); nums.innerHTML="";
   for(let i=0;i<6;i++){
-    const inp=document.createElement("input"); inp.type="number"; inp.min=1; inp.max=100; inp.inputMode="numeric";
-    inp.value = e.numbers[i] ?? ""; inp.oninput=checkForm; nums.appendChild(inp);
+    const inp=document.createElement("input"); inp.type="number"; inp.readOnly=true;
+    inp.value = e.numbers[i] ?? ""; nums.appendChild(inp);
   }
-  $("#fTarget").value=e.target||""; $("#fSteps").value=e.steps||""; $("#fNotes").value=e.notes||"";
+  $("#fTarget").value=e.target||""; $("#fSteps").value=String(e.steps||"").split(/[\n;,]+/).map(x=>x.trim()).filter(Boolean).join("\n");
+  showSource();
   checkForm(); renderList();
 }
 function formEntry(){
@@ -591,7 +677,7 @@ function formEntry(){
     numbers:[...$("#fNums").querySelectorAll("input")].map(i=>i.value===""?"":Number(i.value)),
     target: $("#fTarget").value===""?"":Number($("#fTarget").value),
     steps: $("#fSteps").value.replace(/\r/g,"").trim(),
-    notes: $("#fNotes").value.trim()
+    notes: ""
   };
 }
 function checkForm(){
@@ -659,12 +745,16 @@ function wire(){
   document.querySelectorAll(".op").forEach(o=>o.onclick=()=>{ if(ws.sel===null){ toast("Tap a number first", true); return; } ws.op = ws.op===o.dataset.op?null:o.dataset.op; renderWS(); });
   $("#wsUndo").onclick = ()=>{ const h=ws.hist.pop(); if(!h) return; const o=JSON.parse(h); ws.tiles=o.tiles; ws.lines=o.lines; ws.sel=null; ws.op=null; renderWS(); };
   $("#wsReset").onclick = initWorkspace;
-  ["#fTarget","#fSteps"].forEach(s=>$(s).oninput=checkForm);
-  $("#fSave").onclick = saveForm;
-  $("#fPlay").onclick = ()=>{ if(saveForm()){ cur.id=editId; showTab("play"); loadVideo(editId); } };
-  $("#fClear").onclick = ()=>{ if(!editId||!confirmClear()) return; delete DATA[editId]; writeLocal(); openEditor(editId); fillPicker(); };
-  $("#exportBtn").onclick = exportData;
-  $("#importFile").onchange = e=>{ if(e.target.files[0]) importData(e.target.files[0]); e.target.value=""; };
+  $("#fOpenSheet").href = SHEET_EDIT;
+  $("#fPlay").onclick = ()=>{ if(!editId) return; cur.id=editId; showTab("play"); loadVideo(editId); };
+  $("#fReload").onclick = async ()=>{
+    $("#fReload").disabled=true; $("#fReload").textContent="Reloading…";
+    await loadData(); fillPicker();
+    const keep = VIDEOS.some(v=>v.id===editId) ? editId : VIDEOS[0].id;
+    openEditor(keep);
+    $("#fReload").disabled=false; $("#fReload").textContent="Reload from spreadsheet";
+    toast(SOURCE.kind==="sheet" ? "Reloaded from your spreadsheet ✓" : "Couldn't reach the spreadsheet", SOURCE.kind!=="sheet");
+  };
   document.addEventListener("keydown", e=>{
     if($("#play").hidden) return;
     if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
