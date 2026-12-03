@@ -210,6 +210,7 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
     <p class="hint">Your records live only on this device. A backup holds your whole class: students, lists and every record. Save one now and then somewhere safe, such as your school Google Drive. Restoring a backup replaces what is on this device. (The spreadsheet on History and Trends is a report for reading. It can't be restored.)</p>
     <div class="addrow"><button class="btn" id="bk-save">Download backup file</button><button class="btn ghost" id="bk-copy">Copy backup text</button></div>
     <div class="addrow"><button class="btn ghost" id="bk-load">Restore from a backup file</button><button class="btn ghost" id="bk-paste">Paste backup text</button><input type="file" id="bk-file" accept=".json,application/json,text/plain" hidden></div>
+    <p class="hint" id="bk-status" aria-live="polite" style="font-weight:600;color:var(--ink)"></p>
     <div id="bk-box" hidden style="margin-top:10px">
       <p class="hint" id="bk-msg" style="margin:0 0 6px"></p>
       <textarea id="bk-text" spellcheck="false" style="font-family:ui-monospace,Menlo,monospace;font-size:13px;min-height:140px"></textarea>
@@ -509,24 +510,35 @@ startLocal('Records are saved only in this browser on this device. Use Backup on
 const bkText=()=>JSON.stringify({app:'behavior-log',v:1,savedAt:new Date().toISOString(),settings:S,days});
 const bkName=()=>'howl-log-backup-'+new Date().toISOString().slice(0,10)+'.json';
 const markBackedUp=()=>{lastBackup=Date.now();persistLocal()};
+const bkStatus=t=>{const el=$('#bk-status');el.textContent=t||'';if(t)el.scrollIntoView({block:'nearest'})};
+const isStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 document.getElementById('bk-save').addEventListener('click',async()=>{
-  const txt=bkText(),standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
-  /* Home Screen apps on iPhone can't download files; use the Share sheet (Save to Files, Drive, email) */
-  if(standalone&&navigator.canShare){
-    try{const f=new File([txt],bkName(),{type:'application/json'});
-      if(navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'HOWL Log backup'});markBackedUp();banner('Backup saved. Keep the file somewhere safe, like your school drive.');return}
-    }catch(e){if(e&&e.name==='AbortError')return}
+  const txt=bkText();bkStatus('');
+  /* Phones: the Share menu is the reliable way to save a file (Save to Files, Drive, email). */
+  if(navigator.share&&navigator.canShare&&(isStandalone()||/iPhone|iPad|iPod|Android/i.test(navigator.userAgent))){
+    for(const type of ['application/json','text/plain']){
+      let f;try{f=new File([txt],bkName(),{type})}catch(e){break}
+      if(!navigator.canShare({files:[f]}))continue;
+      try{await navigator.share({files:[f],title:'HOWL Log backup'});markBackedUp();bkStatus('✓ Backup saved. Keep it somewhere safe, like Files or your school Google Drive.');return}
+      catch(e){if(e&&e.name==='AbortError'){bkStatus('Backup not saved (you closed the Share menu).');return}break}
+    }
+    if(isStandalone()){
+      box('This phone won\'t save a file from the Home Screen app. Instead, tap Copy backup text (above) and paste it into an email to yourself or a Google Doc. Here is the same text:',txt,false);
+      bkStatus('');return;
+    }
   }
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));
-  a.download=bkName();markBackedUp();banner('Backup downloaded. Keep the file somewhere safe, like your school drive.');document.body.appendChild(a);a.click();
-  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
+  try{
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));
+    a.download=bkName();document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);
+    markBackedUp();bkStatus('✓ Backup downloaded as '+bkName()+'. Look in your Downloads folder, then keep it somewhere safe.');
+  }catch(e){box('Your browser won\'t download the file. Tap Copy backup text instead, or select and copy the text below:',txt,false)}
 });
-const box=(msg,txt,restore)=>{$('#bk-box').hidden=false;$('#bk-msg').textContent=msg;$('#bk-text').value=txt;$('#bk-restore').hidden=!restore;$('#bk-text').readOnly=!restore};
+const box=(msg,txt,restore)=>{$('#bk-box').hidden=false;$('#bk-msg').textContent=msg;$('#bk-text').value=txt;$('#bk-restore').hidden=!restore;$('#bk-text').readOnly=!restore;$('#bk-box').scrollIntoView({block:'start',behavior:'smooth'})};
 document.getElementById('bk-copy').addEventListener('click',async()=>{
   const txt=bkText();
   try{await navigator.clipboard.writeText(txt);markBackedUp();$('#bk-copy').textContent='Copied ✓';setTimeout(()=>$('#bk-copy').textContent='Copy backup text',2500);
-    banner('Backup copied. Paste it into an email to yourself or a Google Doc to keep it.');$('#bk-box').hidden=true}
-  catch(e){box('Your browser blocked copying. Select all of the text below and copy it.',txt,false);$('#bk-text').select();markBackedUp()}
+    bkStatus('✓ Backup copied. Paste it into an email to yourself or a Google Doc to keep it.');$('#bk-box').hidden=true}
+  catch(e){box('Your browser blocked copying. Select all of the text below and copy it.',txt,false);$('#bk-text').focus();$('#bk-text').select();markBackedUp()}
 });
 document.getElementById('bk-paste').addEventListener('click',()=>{box('Paste your backup text below, then tap Restore this backup.','',true);$('#bk-text').focus()});
 document.getElementById('bk-close').addEventListener('click',()=>{$('#bk-box').hidden=true});
@@ -537,7 +549,7 @@ document.getElementById('bk-file').addEventListener('change',async e=>{
 });
 function restoreText(t){
   let d;try{d=JSON.parse((t||'').trim());if(d.app!=='behavior-log'||!d.settings)throw 0}
-  catch(err){banner('That isn\'t a HOWL Log backup. Use a backup file or backup text from this app (the spreadsheet can\'t be restored).');window.scrollTo(0,0);return}
+  catch(err){bkStatus('That isn\'t a HOWL Log backup. Use a backup file or backup text from this app (the spreadsheet can\'t be restored).');return}
   const n=Object.values(d.days||{}).reduce((a,x)=>a+x.length,0);
   if(!confirm('Replace everything on this device with the backup from '+((d.savedAt||'').slice(0,10)||'an unknown date')+'? It has '+(d.settings.students||[]).length+' students and '+n+' records.'))return;
   applySettings(d.settings);days=d.days||{};gone.clear();lsSet({settings:S,days,gone:[],lastBackup:Date.now()});lastBackup=Date.now();renderAll();
