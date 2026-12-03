@@ -33,7 +33,7 @@ main{max-width:1240px;margin:0 auto;padding:20px max(4vw,16px) 64px}
 .banner{background:light-dark(#fff4d6,#3a2f12);border:1px solid light-dark(#efd38a,#6b5520);padding:10px 14px;border-radius:10px;margin-bottom:16px;font-size:15px}
 .banner:empty{display:none}
 body.compact .banner.info{display:none}
-.linkbtn{margin-bottom:12px!important}
+.tapline{margin:0 0 12px}
 h2{font-size:20px;margin:28px 0 10px;font-weight:600}
 h2:first-child{margin-top:0}
 .hint{color:var(--mute);font-size:14px;margin:0 0 12px}
@@ -113,7 +113,7 @@ textarea{width:100%;min-height:110px;resize:vertical}
 .meter i{display:block;height:100%;background:var(--pos);border-radius:7px}
 .big{font-size:26px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.2}
 .pkid{border-color:light-dark(#bfe3cc,#285c3d)}
-.pkid.none{border:2px dashed var(--line);box-shadow:none}
+.kid.none{border:2px dashed var(--line);box-shadow:none}
 .stars{color:var(--pos);font-size:15px;font-weight:600;letter-spacing:1px;min-height:18px}
 .opt.pos{background:var(--pos);color:#fff;border:0;font-weight:600}
 .grp{font-size:14px;color:var(--mute);margin:10px 0 0;font-weight:500}
@@ -123,7 +123,7 @@ textarea{width:100%;min-height:110px;resize:vertical}
 [hidden]{display:none!important}
 @media(max-width:600px){.grid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}.row{grid-template-columns:minmax(0,7em) minmax(0,1fr) 2em}
 table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-top:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;color:var(--mute)}.stack td:empty{display:none}}
-@media(max-width:600px){#pgrid,#grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}#pgrid .kid,#grid .kid{min-height:54px;padding:8px;gap:2px;border-radius:10px}#pgrid .kid b,#grid .kid b{font-size:15px}#pgrid .stars{font-size:12px;min-height:14px}#grid .dot{width:10px;height:10px}.linkbtn h2{font-size:17px}.linkbtn .btn{min-height:38px;padding:6px 12px;font-size:15px}main{padding-top:14px}}
+@media(max-width:600px){#grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}#grid .kid{min-height:54px;padding:8px;gap:2px;border-radius:10px}#grid .kid b{font-size:15px}#pgrid .stars{font-size:12px;min-height:14px}#grid .dot{width:10px;height:10px}.linkbtn h2{font-size:17px}.linkbtn .btn{min-height:38px;padding:6px 12px;font-size:15px}main{padding-top:14px}}
 @media(prefers-reduced-motion:reduce){.kid{transition:none}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -133,7 +133,6 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
   <div class="top"><h1>PBIS &amp; Behavior Log</h1><div class="sub" id="sub">Loading…</div></div>
   <nav role="tablist">
     <button role="tab" id="tab-pbis" aria-selected="true" data-tab="pbis">PBIS</button>
-    <button role="tab" id="tab-today" aria-selected="false" data-tab="today">Behavior Log</button>
     <button role="tab" id="tab-pdata" aria-selected="false" data-tab="pdata">PBIS data</button>
     <button role="tab" id="tab-history" aria-selected="false" data-tab="history">History</button>
     <button role="tab" id="tab-trends" aria-selected="false" data-tab="trends">Trends</button>
@@ -144,18 +143,13 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
   <div class="banner" id="banner"></div>
 
   <section id="v-pbis">
-    <div class="linkbtn"><h2>Tap a student to acknowledge</h2><button class="btn ghost" data-goto="today">Open the Behavior Log ›</button></div>
-    <div id="pgrid" class="grid"></div>
+    <h2 class="tapline">Tap a student to record a behavior</h2>
+    <div id="grid" class="grid"></div>
   </section>
 
   <section id="v-pdata" hidden>
     <div id="ratio" class="ratio"></div>
     <p class="hint">PBIS guidance aims for about five positive acknowledgments for every correction. On the PBIS tab, a dashed card means that student has not been acknowledged yet today.</p>
-  </section>
-
-  <section id="v-today" hidden>
-    <div class="linkbtn"><h2>Tap a student to log a behavior</h2><button class="btn ghost" data-goto="pbis">‹ Back to PBIS</button></div>
-    <div id="grid" class="grid"></div>
     <h2>Today's log</h2>
     <div id="todaylog"></div>
   </section>
@@ -227,7 +221,8 @@ const isPos=e=>e.kind==='pos';
 const ec=e=>isPos(e)?'var(--pos)':lc(e.li);
 const elab=e=>isPos(e)?'Positive':e.level;
 const GOAL=5; /* PBIS guidance: about 5 positive acknowledgments for every correction */
-const defExp=()=>['Be Safe','Be Respectful','Be Responsible'].map(label=>({id:rid(),label}));
+const defExp=()=>['Help others','Own your actions','Work hard','Love to learn'].map(label=>({id:rid(),label}));
+const OLD_EXP='Be Safe|Be Respectful|Be Responsible';
 const defaults=()=>({className:'',students:[],expectations:defExp(),
   types:['Talking out of turn','Off task','Out of seat','Disrespectful to adult','Unkind to a peer','Not following directions'].map(label=>({id:rid(),label})),
   levels:['Minor','Moderate','Major'].map(label=>({id:rid(),label}))});
@@ -311,8 +306,8 @@ function toast(msg,pre){$('#toast-msg').textContent=(pre||'Logged')+' · '+msg;$
 
 /* ---------- sheet ---------- */
 let cur=null;
-function openSheet(sid,posOnly){
-  const st=S.students.find(s=>s.id===sid);if(!st)return;cur={st,ty:null,note:'',noteOpen:false,posOnly:!!posOnly};
+function openSheet(sid){
+  const st=S.students.find(s=>s.id===sid);if(!st)return;cur={st,ty:null,note:'',noteOpen:false};
   $('#scrim').classList.add('open');drawSheet();
 }
 function openNote(k,id){
@@ -329,15 +324,9 @@ function drawSheet(){
   }
   if(!ty){
     const exps=S.expectations.length?S.expectations.map(x=>`<button class="opt pos" data-ex="${x.id}">★ ${esc(x.label)}</button>`).join(''):'<p class="hint">No expectations yet. Add them in Class setup.</p>';
-    const pnote=cur.noteOpen?`<textarea id="sh-note" placeholder="What did they do? (optional) — then tap an expectation" aria-label="Note">${esc(cur.note||'')}</textarea>`:'<button class="opt" data-addnote="1">✎ Add a note (optional)</button>';
-    if(cur.posOnly){
-      $('#sh-step').textContent='Which expectation did they meet? One tap saves it.';
-      $('#sh-opts').innerHTML=pnote+exps+'<button class="opt" data-allkinds="1">Log an infraction instead ›</button>';
-    }else{
-      $('#sh-step').textContent='What happened? Positive saves in one tap.';
-      $('#sh-opts').innerHTML=`${pnote}<p class="grp">Positive · met an expectation</p>${exps}<p class="grp">Infraction · then choose how serious</p>`+(S.types.length?S.types.map(t=>`<button class="opt" data-ty="${t.id}">${esc(t.label)}</button>`).join(''):'<p class="hint">No infraction types yet. Add some in Class setup.</p>');
-    }
-    if(cur.noteOpen){$('#sh-note').focus();return}
+    $('#sh-step').textContent='Green saves in one tap. Scroll down for infractions.';
+    $('#sh-opts').innerHTML=`${exps}<p class="grp" style="margin-top:18px">Infraction · then choose how serious</p>`+(S.types.length?S.types.map(t=>`<button class="opt" data-ty="${t.id}">${esc(t.label)}</button>`).join(''):'<p class="hint">No infraction types yet. Add some in Class setup.</p>');
+    $('#sh-opts').scrollTop=0;$('.sheet').scrollTop=0;
   }else{
     $('#sh-step').textContent='Step 2 of 2 · '+ty.label+' · How serious?';
     $('#sh-opts').innerHTML=(cur.noteOpen?`<textarea id="sh-note" placeholder="Note (optional) — then tap a level to save" aria-label="Note">${esc(cur.note||'')}</textarea>`:'<button class="opt" data-addnote="1">✎ Add a note (optional)</button>')+S.levels.map((l,i)=>`<button class="opt lvl" style="background:${lc(i)}" data-li="${i}">${esc(l.label)}</button>`).join('')+'<button class="opt" data-back="1">‹ Back to infraction types</button>';
@@ -364,9 +353,6 @@ function renderPbis(){
     <p class="hint" style="margin:0">${P} positive · ${C} corrective · goal ${GOAL} : 1${need?` · ${need} more positive${need===1?'':'s'} to reach it`:(C&&r>=GOAL?' · on target':'')}</p></div>
     <div class="panel"><h3>Acknowledged today</h3><div class="big">${S.students.length-missed.length} of ${S.students.length}</div>
     <p class="hint" style="margin:6px 0 0">${missed.length?'Not yet: '+missed.map(s=>esc(s.name)).join(', '):'Every student has been acknowledged today.'}</p></div>`:'';
-  if(!S.students.length){$('#pgrid').innerHTML=`<div class="empty" style="grid-column:1/-1"><p style="margin:0 0 12px">Your class list is empty.</p><button class="btn" data-goto="setup">Add students</button></div>`;return}
-  $('#pgrid').innerHTML=S.students.map(s=>{const n=te.filter(e=>isPos(e)&&e.sid===s.id).length;
-    return `<button class="kid pkid${n?'':' none'}" data-psid="${s.id}" aria-label="${esc(s.name)}, ${n} positive today"><b>${esc(s.name)}</b><span class="stars">${n?(n<=6?'★'.repeat(n):'★ ×'+n):''}</span></button>`}).join('');
 }
 function renderToday(){
   renderHeader();renderPbis();
@@ -376,7 +362,8 @@ function renderToday(){
   }else{
     $('#grid').innerHTML=S.students.map(s=>{
       const mine=te.filter(e=>e.sid===s.id).sort((a,b)=>a.ts-b.ts);
-      return `<button class="kid" data-sid="${s.id}" aria-label="${esc(s.name)}, ${mine.length} today"><b>${esc(s.name)}</b><span class="dots">${mine.map(e=>`<i class="dot" style="background:${ec(e)}" title="${esc(e.type)} · ${esc(elab(e))}"></i>`).join('')}</span></button>`}).join('');
+      const np=mine.filter(isPos).length;
+      return `<button class="kid${np?'':' none'}" data-sid="${s.id}" aria-label="${esc(s.name)}, ${np} positive and ${mine.length-np} corrective today"><b>${esc(s.name)}</b><span class="dots">${mine.map(e=>`<i class="dot" style="background:${ec(e)}" title="${esc(e.type)} · ${esc(elab(e))}"></i>`).join('')}</span></button>`}).join('');
   }
   const k=dayKey();
   $('#todaylog').innerHTML=te.length?`<ul class="log">${te.map(e=>`<li><time>${fmtT(e.ts)}</time><span><b style="font-weight:600">${esc(e.name)}</b> · ${esc(e.type)}${e.note?`<span class="note">${esc(e.note)}</span>`:''}</span><span class="chip" style="background:${ec(e)}">${esc(elab(e))}</span><button class="x nb" data-note="${k}|${e.id}" aria-label="${e.note?'Edit':'Add'} note" title="${e.note?'Edit':'Add'} note">✎</button><button class="x" data-del="${k}|${e.id}" aria-label="Delete entry">×</button></li>`).join('')}</ul>`:'<p class="hint">Nothing logged yet today.</p>';
@@ -434,15 +421,15 @@ function renderAll(){renderToday();renderHistory();renderSetup()}
 
 /* ---------- events ---------- */
 function show(tab){
-  for(const t of ['pbis','today','pdata','history','trends','setup']){$('#v-'+t).hidden=t!==tab;$('#tab-'+t).setAttribute('aria-selected',t===tab)}
-  try{history.replaceState(null,'',tab==='pbis'?location.pathname+location.search:'#'+(tab==='today'?'log':tab))}catch(e){}
-  document.body.classList.toggle('compact',tab==='pbis'||tab==='today');window.scrollTo(0,0);
+  for(const t of ['pbis','pdata','history','trends','setup']){$('#v-'+t).hidden=t!==tab;$('#tab-'+t).setAttribute('aria-selected',t===tab)}
+  try{history.replaceState(null,'',tab==='pbis'?location.pathname+location.search:'#'+tab)}catch(e){}
+  document.body.classList.toggle('compact',tab==='pbis');window.scrollTo(0,0);
   if(tab==='history')renderHistory();if(tab==='trends')renderTrends();if(tab==='setup')renderSetup(true);
 }
 document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b)show(b.dataset.tab)});
 document.addEventListener('click',e=>{
   const g=e.target.closest('[data-goto]');if(g)show(g.dataset.goto);
-  const k=e.target.closest('.kid');if(k){if(k.dataset.psid)openSheet(k.dataset.psid,true);else openSheet(k.dataset.sid)}
+  const k=e.target.closest('.kid');if(k)openSheet(k.dataset.sid);
   const nb=e.target.closest('[data-note]');if(nb){const [nk,nid]=nb.dataset.note.split('|');openNote(nk,nid)}
   const d=e.target.closest('[data-del]');
   if(d){if(!d.classList.contains('armed')){d.classList.add('armed');d.textContent='Delete';setTimeout(()=>{if(d.isConnected){d.classList.remove('armed');d.textContent='×'}},3000)}else{const [dk,id]=d.dataset.del.split('|');removeEntry(dk,id)}}
@@ -455,7 +442,6 @@ $('#sh-opts').addEventListener('click',e=>{
   if(b.dataset.savenote){const {k,id}=cur.edit;const v=noteVal();closeSheet();setNote(k,id,v);return}
   if(b.dataset.addnote){cur.noteOpen=true;drawSheet();return}
   if(b.dataset.back){cur.note=noteVal();cur.ty=null;drawSheet();return}
-  if(b.dataset.allkinds){cur.note=noteVal();cur.noteOpen=false;cur.posOnly=false;drawSheet();return}
   if(b.dataset.ex){const ex=S.expectations.find(x=>x.id===b.dataset.ex);if(!ex)return;const {st}=cur;const note=noteVal();closeSheet();logPos(st,ex,note);return}
   if(b.dataset.ty){cur.note=noteVal();cur.noteOpen=!!cur.note;cur.ty=S.types.find(t=>t.id===b.dataset.ty);drawSheet();return}
   if(b.dataset.li!=null){const {st,ty}=cur;const note=noteVal();closeSheet();logIt(st,ty,+b.dataset.li,note)}
@@ -488,7 +474,7 @@ const adder=(btn,inp,kind)=>{const go=()=>{const v=$(inp).value.trim();if(!v)ret
 adder('#add-type','#new-type','types');adder('#add-level','#new-level','levels');adder('#add-exp','#new-exp','expectations');
 
 /* ---------- start ---------- */
-function applySettings(v){if(!v)return;const d=defaults();S={className:v.className||'',students:Array.isArray(v.students)?v.students.map(s=>({...s})):[],expectations:Array.isArray(v.expectations)&&v.expectations.length?v.expectations.map(x=>({...x})):d.expectations,types:Array.isArray(v.types)?v.types.map(t=>({...t})):d.types,levels:Array.isArray(v.levels)&&v.levels.length?v.levels.map(l=>({...l})):d.levels}}
+function applySettings(v){if(!v)return;const d=defaults();S={className:v.className||'',students:Array.isArray(v.students)?v.students.map(s=>({...s})):[],expectations:Array.isArray(v.expectations)&&v.expectations.length&&v.expectations.map(x=>x.label).join('|')!==OLD_EXP?v.expectations.map(x=>({...x})):d.expectations,types:Array.isArray(v.types)?v.types.map(t=>({...t})):d.types,levels:Array.isArray(v.levels)&&v.levels.length?v.levels.map(l=>({...l})):d.levels}}
 function startLocal(msg){mode='local';const saved=lsGet();if(saved){applySettings(saved.settings);days=saved.days||{};for(const id of saved.gone||[])gone.add(id);lastBackup=saved.lastBackup||null}
   banner(msg+backupNote(),true);renderAll();
   /* Ask the browser to treat this data as important so it is not cleared to free up space. */
@@ -500,7 +486,7 @@ function backupNote(){
   const age=Math.floor((Date.now()-lastBackup)/864e5);return age>=7?' Your last backup was '+age+' days ago.':'';
 }
 startLocal('Records are saved only in this browser on this device. Use Backup on the Class setup tab to keep a copy.');
-{const h=location.hash.slice(1),m={pdata:'pdata',log:'today',today:'today',history:'history',trends:'trends',setup:'setup'};if(m[h])show(m[h])}
+{const h=location.hash.slice(1),m={pdata:'pdata',log:'pbis',today:'pbis',history:'history',trends:'trends',setup:'setup'};if(m[h])show(m[h])}
 
 /* ---------- backup (stand-alone version) ---------- */
 document.getElementById('bk-save').addEventListener('click',()=>{
