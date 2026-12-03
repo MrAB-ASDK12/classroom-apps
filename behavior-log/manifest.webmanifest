@@ -1,0 +1,14 @@
+{
+  "name": "HOWL Behavior Log",
+  "short_name": "HOWL Log",
+  "description": "PBIS acknowledgments and behavior log for your class. Records stay on this device.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#22466e",
+  "theme_color": "#22466e",
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"}
+  ]
+}
