@@ -239,8 +239,8 @@ const isPos=e=>e.kind==='pos';
 const ec=e=>isPos(e)?'var(--pos)':lc(e.li);
 const elab=e=>isPos(e)?'Positive':e.level;
 const GOAL=5; /* PBIS guidance: about 5 positive acknowledgments for every correction */
-const defExp=()=>['Help others','Own your actions','Work hard','Love to learn'].map(label=>({id:rid(),label}));
-const OLD_EXP='Be Safe|Be Respectful|Be Responsible';
+const defExp=()=>['Help Each Other','Own Your Actions','Work Safely','Listen and Learn'].map(label=>({id:rid(),label}));
+const OLD_EXP=['Be Safe|Be Respectful|Be Responsible','Help others|Own your actions|Work hard|Love to learn'];
 const defaults=()=>({className:'',students:[],expectations:defExp(),
   types:['Talking out of turn','Off task','Out of seat','Disrespectful to adult','Unkind to a peer','Not following directions'].map(label=>({id:rid(),label})),
   levels:['Minor','Moderate','Major'].map(label=>({id:rid(),label}))});
@@ -492,7 +492,7 @@ const adder=(btn,inp,kind)=>{const go=()=>{const v=$(inp).value.trim();if(!v)ret
 adder('#add-type','#new-type','types');adder('#add-level','#new-level','levels');adder('#add-exp','#new-exp','expectations');
 
 /* ---------- start ---------- */
-function applySettings(v){if(!v)return;const d=defaults();S={className:v.className||'',students:Array.isArray(v.students)?v.students.map(s=>({...s})):[],expectations:Array.isArray(v.expectations)&&v.expectations.length&&v.expectations.map(x=>x.label).join('|')!==OLD_EXP?v.expectations.map(x=>({...x})):d.expectations,types:Array.isArray(v.types)?v.types.map(t=>({...t})):d.types,levels:Array.isArray(v.levels)&&v.levels.length?v.levels.map(l=>({...l})):d.levels}}
+function applySettings(v){if(!v)return;const d=defaults();S={className:v.className||'',students:Array.isArray(v.students)?v.students.map(s=>({...s})):[],expectations:Array.isArray(v.expectations)&&v.expectations.length&&!OLD_EXP.includes(v.expectations.map(x=>x.label).join('|'))?v.expectations.map(x=>({...x})):d.expectations,types:Array.isArray(v.types)?v.types.map(t=>({...t})):d.types,levels:Array.isArray(v.levels)&&v.levels.length?v.levels.map(l=>({...l})):d.levels}}
 function startLocal(msg){mode='local';const saved=lsGet();if(saved){applySettings(saved.settings);days=saved.days||{};for(const id of saved.gone||[])gone.add(id);lastBackup=saved.lastBackup||null}
   banner(msg+backupNote(),true);renderAll();
   /* Ask the browser to treat this data as important so it is not cleared to free up space. */
