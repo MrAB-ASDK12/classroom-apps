@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mr. AB's Classroom News</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bitter:wght@500;700&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+/* VOICE: warm, tidy classroom bulletin for families
+   IDEA: the newsletter shelf, each edition a card with its own masthead strip
+   PICTURE: the latest edition as a large featured card, with past issues below
+   COLOUR and TYPE: the newsletter's navy, teal, coral and gold; Bitter + Source Sans 3
+   LAYOUT: masthead band, latest edition, then the archive by month, newest first */
+:root{color-scheme:light;--navy:#1d3c58;--teal:#2b9e8c;--coral:#e66f52;--gold:#e8b83a;--ice:#e8f3f5;--bg:#eef2f4;--ink:#2f3a44;--muted:#5f6b75}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Source Sans 3","Open Sans",Arial,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Bitter,Georgia,serif;margin:0;text-wrap:balance}
+a{color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.wrap{max-width:980px;margin:0 auto;padding:0 max(4vw,16px)}
+</style>
+</head>
+<body>
+
+<style>
+.mast{background:var(--navy);color:#fff;padding:clamp(28px,5vw,52px) 0 clamp(24px,4vw,40px);text-align:center}
+.mast h1{font-size:clamp(28px,5vw,46px);line-height:1.05}
+.mast h1 .f{color:var(--gold);font-size:.6em;vertical-align:.25em;margin:0 .4em}
+.mast p{margin:12px 0 0;font-family:Bitter,Georgia,serif;font-size:16px;opacity:.9}
+</style>
+<header class="mast">
+  <div class="wrap">
+    <h1><span class="f" aria-hidden="true">❄</span>Mr. AB’s Classroom News<span class="f" aria-hidden="true">❄</span></h1>
+    <p>Newsletters for families of Mr. AB’s Highly Gifted 3rd Grade class, 2026–27</p>
+  </div>
+</header>
+
+<style>
+.latest{margin-top:clamp(24px,4vw,40px)}
+.label{font-family:Bitter,Georgia,serif;font-size:15px;color:var(--teal);font-weight:700;margin:0 0 10px}
+.feat{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);background:#fff;border-radius:10px;overflow:hidden;box-shadow:0 2px 14px rgba(29,60,88,.12);text-decoration:none;transition:transform .15s,box-shadow .15s}
+.feat:hover,.feat:focus-visible{transform:translateY(-2px);box-shadow:0 6px 22px rgba(29,60,88,.18);outline:3px solid var(--teal);outline-offset:2px}
+.mini{background:#f7f9fa;padding:22px;display:flex;align-items:center;justify-content:center}
+.sheet{width:100%;max-width:330px;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.12);padding:14px 14px 18px;font-size:10px;line-height:1.3}
+.sheet .m{background:var(--navy);color:#fff;text-align:center;font-family:Bitter,serif;font-weight:700;font-size:13px;padding:9px 4px 7px}
+.sheet .m small{display:block;font-weight:500;font-size:8px;opacity:.85;margin-top:3px;letter-spacing:.05em}
+.sheet .b{color:#fff;font-family:Bitter,serif;font-size:8.5px;padding:3px 6px;margin-top:7px;letter-spacing:.05em}
+.sheet .l{height:5px;background:#e3e8eb;margin-top:4px;border-radius:2px}
+.sheet .l.s{width:70%}.sheet .l.t{width:85%}
+.info{padding:clamp(20px,3vw,32px);display:flex;flex-direction:column;gap:10px}
+.date{color:var(--coral);font-weight:700;font-size:15px}
+.info h2{font-size:clamp(24px,3vw,32px);line-height:1.1;color:var(--navy)}
+.q{background:var(--ice);border-left:4px solid var(--teal);padding:8px 12px;font-size:16px}
+.q b{display:block;font-size:13px;color:var(--navy);text-transform:uppercase;letter-spacing:.03em}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tags span{font-size:14px;background:#f1f4f6;border-radius:999px;padding:3px 10px;color:var(--muted)}
+.open{margin-top:auto;align-self:flex-start;background:var(--navy);color:#fff;font-weight:700;border-radius:6px;padding:10px 16px}
+@media(max-width:700px){.feat{grid-template-columns:1fr}.mini{order:2;padding:16px}}
+</style>
+<section class="wrap latest" aria-labelledby="latest-h">
+  <p class="label" id="latest-h">Newest newsletter</p>
+  <div id="featured"></div>
+</section>
+
+<style>
+.archive{margin:clamp(32px,5vw,52px) auto 0}
+.archive h2{font-size:24px;color:var(--navy);margin-bottom:6px}
+.archive .sub{color:var(--muted);margin:0 0 14px;font-size:16px}
+.month{font-family:Bitter,Georgia,serif;font-size:17px;color:var(--teal);margin:22px 0 8px;border-bottom:2px solid #d9e2e7;padding-bottom:4px}
+.row{display:grid;grid-template-columns:150px minmax(0,1fr) auto;gap:16px;align-items:center;background:#fff;border-radius:8px;padding:14px 18px;margin-bottom:10px;text-decoration:none;box-shadow:0 1px 4px rgba(29,60,88,.08);min-height:44px}
+.row:hover,.row:focus-visible{outline:3px solid var(--teal);outline-offset:1px}
+.row .d{font-weight:700;color:var(--coral);font-size:15px}
+.row h3{font-size:19px;color:var(--navy);line-height:1.2}
+.row p{margin:3px 0 0;color:var(--muted);font-size:15px}
+.row .go{color:var(--navy);font-weight:700;white-space:nowrap}
+@media(max-width:600px){.row{grid-template-columns:1fr;gap:4px}.row .go{display:none}}
+</style>
+<section class="wrap archive" aria-labelledby="all-h">
+  <h2 id="all-h">All newsletters</h2>
+  <p class="sub">Click any newsletter to open it. Newest is at the top.</p>
+  <div id="list"></div>
+</section>
+
+<style>
+.foot{background:var(--navy);color:#fff;text-align:center;margin-top:clamp(36px,6vw,60px);padding:28px 16px 34px}
+.foot h3{color:var(--gold);font-size:18px;margin-bottom:6px}
+.foot p{margin:2px 0;font-size:16px}
+</style>
+<footer class="foot">
+  <h3>Questions? I’d love to hear from you!</h3>
+  <p>Email Mr. AB anytime: <a href="mailto:atwood-blaine_aaron@asdk12.org">atwood-blaine_aaron@asdk12.org</a></p>
+</footer>
+
+<script>
+{
+  // Add each new newsletter to the top of this list.
+  const issues = [
+    {file:"issues/2026-12-07-festivals-of-light.html", date:"2026-12-07", when:"Week of Dec 7–11, 2026",
+     title:"Festivals of Light", question:"Why do so many people around the world make light in the darkest part of the year?",
+     topics:["Root words lum, son and phon","Festivals of Light research","Cold-Proof Challenge","From light to sound","Ice luminaries"]},
+    {file:"issues/2026-11-20-light-snow-winter-words.html", date:"2026-11-20", when:"November 20, 2026",
+     title:"Light, Snow & Winter Words", question:"Why is it so dark in winter—and why does snow make everything look brighter?",
+     topics:["Winter spelling words","Light-path diagrams","Mirrors, Snow, and Reflection","Reflector safety"]}
+  ];
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  issues.sort((a,b) => b.date.localeCompare(a.date));
+  const months = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+  const f = issues[0];
+  document.getElementById("featured").innerHTML = `
+    <a class="feat" href="${esc(f.file)}">
+      <div class="info">
+        <span class="date">${esc(f.when)}</span>
+        <h2>${esc(f.title)}</h2>
+        <div class="q"><b>Big question</b>${esc(f.question)}</div>
+        <div class="tags">${f.topics.map(t => `<span>${esc(t)}</span>`).join("")}</div>
+        <span class="open">Open this newsletter →</span>
+      </div>
+      <div class="mini" aria-hidden="true"><div class="sheet">
+        <div class="m">MR. AB’S CLASSROOM NEWS<small>${esc(f.title.toUpperCase())}</small></div>
+        <div class="b" style="background:#1d3c58">A NOTE FROM MR. AB</div><div class="l"></div><div class="l t"></div><div class="l s"></div>
+        <div class="b" style="background:#2b9e8c">WORD LAB</div><div class="l"></div><div class="l s"></div>
+        <div class="b" style="background:#e66f52">STUDIO</div><div class="l t"></div><div class="l"></div><div class="l s"></div>
+      </div></div>
+    </a>`;
+  let html = "", cur = "";
+  for (const i of issues) {
+    const [y,m] = i.date.split("-");
+    const key = months[+m-1] + " " + y;
+    if (key !== cur) { html += `<h3 class="month">${esc(key)}</h3>`; cur = key; }
+    html += `<a class="row" href="${esc(i.file)}">
+      <span class="d">${esc(i.when)}</span>
+      <span><h3>${esc(i.title)}</h3><p>${esc(i.question)}</p></span>
+      <span class="go">Open →</span></a>`;
+  }
+  document.getElementById("list").innerHTML = html;
+}
+</script>
+</body>
+</html>
