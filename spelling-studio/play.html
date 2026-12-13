@@ -507,6 +507,16 @@ function fresh(fromCode){ return {lv: fromCode.lv, ck: fromCode.ck, st: fromCode
 function codeNow(){ return C.encode(ST, ME.i); }
 load();
 
+// ── demo mode: a link with d:1 never reports to the teacher's Form ──
+const DEMO = !!ME.d;
+if (DEMO){
+  const bar = document.createElement('div');
+  bar.setAttribute('style','position:sticky;top:0;z-index:50;background:#fff6d6;border-bottom:1px solid #e8d48a;color:#5a4a12;padding:8px 14px;font:600 14px system-ui,sans-serif;text-align:center');
+  bar.innerHTML = '👀 Demo mode. Try anything! Your progress stays on this device and is never sent to the teacher. <button id="demoReset" style="margin-left:8px;font:inherit;padding:3px 10px;border-radius:8px;border:1px solid #c9b257;background:#fff;cursor:pointer">Start over</button>';
+  document.body.insertBefore(bar, document.body.firstChild);
+  bar.querySelector('#demoReset').onclick = () => { try { localStorage.removeItem(KEY); } catch(e) {} location.reload(); };
+}
+
 // ── helpers ──
 const canSpeak = 'speechSynthesis' in window;
 function speak(t){ if (!canSpeak) return; try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.rate = .82; speechSynthesis.speak(u); } catch(e) {} }
@@ -531,6 +541,7 @@ function queue(){ const L = levelPats(); const a = [], b = []; L.forEach((p,i) =
 
 // ── logging to the teacher's Google Form ──
 function send(evt){
+  if (DEMO) return;
   if (!CFG.formAction || !CFG.fields) return;
   const f = CFG.fields, body = new URLSearchParams();
   const put = (k, v) => { if (f[k]) body.append(f[k], v == null ? '' : String(v)); };
