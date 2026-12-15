@@ -86,6 +86,13 @@ footer{margin-top:40px;color:var(--muted);font-size:.85rem;text-align:center}
 .pop{animation:pop .5s ease-out}
 @keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 .shake{animation:shake .35s}
+.mcard.deep{border-color:#cfc6f5;background:#fbfaff}.mcard.deep .tag{color:#6d4fd6}.mcard.boss{border-color:#1f2433;background:#1f2433;color:#fff}.mcard.boss .tag{color:#f5c84b}.mcard.boss .sub{color:#d5d9e4}
+.mcard[disabled]{opacity:.6;cursor:default;transform:none;border-style:dashed}
+.hint{background:#fff8df;border-radius:14px;padding:10px 16px;margin:12px auto;max-width:640px}
+.dots{display:flex;gap:8px;justify-content:center;margin:0 0 12px}.dots i{width:34px;height:10px;border-radius:9px;background:var(--line)}.dots i.p2{background:var(--good)}.dots i.p1{background:var(--gold)}.dots i.p0{background:#e3a184}.dots i.cur{outline:3px solid var(--accent)}
+.choice{display:block;width:100%;text-align:left;border:2px solid var(--line);border-radius:14px;background:#fff;padding:10px 14px;margin:8px 0;font-size:1rem}.choice.on{border-color:var(--accent);background:var(--accent-soft)}
+textarea.ans{font:inherit;width:100%;min-height:130px;border:3px solid var(--line);border-radius:16px;padding:12px 14px}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 @media (max-width:640px){.hero h1{font-size:1.75rem}.prompt{font-size:1.25rem}}
 </style>
 </head>
@@ -936,6 +943,232 @@ if (typeof module !== 'undefined' && module.exports) module.exports = MATH; else
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
+<script>
+// ── Level 2: Master Missions. Each has five different problem types; every play makes new numbers. ──
+// Problem: {q, a, hint, how, traps, unit?, svg?, chk(value) -> true when the answer really fits the story}
+(function(M){
+'use strict';
+const { ri, pick, shuffle, R, frac, dec, val } = M;
+const gcd = (a, b) => b ? gcd(b, a % b) : Math.abs(a), lcm = (a, b) => a / gcd(a, b) * b;
+const until = f => { for (;;){ const x = f(); if (x) return x; } };
+const P = (q, a, how, hint, traps, o) => Object.assign({ kind: 'num', q, a: String(a), how, hint, traps: (traps || []).map(([t, m]) => [String(t), m]) }, o || {});
+const sup = n => String(n).replace(/\d/g, c => '⁰¹²³⁴⁵⁶⁷⁸⁹'[c]), an = n => (/^(8|11$|18$)/.test(n) ? 'an ' : 'a ') + n;
+const near = (a, b) => Math.abs(a - b) < 1e-9;
+const $ = n => '$' + (Number.isInteger(n) ? n : n.toFixed(2));
+const svg = (w, h, s) => `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" style="max-width:100%;height:auto" font-family="Lexend,Arial,sans-serif" font-size="15" font-weight="600">${s}</svg>`;
+const L = [];
+
+L.push({ id: 'back', emoji: '🔙', name: 'Working Backwards', blurb: 'You know the ending. Find the beginning.', fam: [
+  () => { const m = ri(11, 18), x = until(() => { const v = [0,0,0,0].map(() => ri(m - 7, m + 7)), l = 5 * m - v.reduce((a, b) => a + b); return l > 2 && l < 40 && l !== m && !v.includes(l) && v; }), s = x.reduce((a, b) => a + b);
+    return P(`The mean of five numbers is ${m}. Four of the numbers are ${x.join(', ')}. What is the fifth number?`, 5 * m - s, `Five numbers with mean ${m} must add to 5 × ${m} = ${5 * m}. The four you know add to ${s}, so the fifth is ${5 * m} − ${s} = ${5 * m - s}.`,
+      'If you know the mean and how many numbers there are, what must they all add up to?', [[m, 'The mean is the balance point. The fifth number has to make the total work.']], { chk: a => near((s + a) / 5, m) }); },
+  () => { const x = ri(8, 24), s = ri(2, 6), b = pick([3, 4, 6]), c = 2, r = (x - s) * b / c, k = ri(3, 15);
+    return P(`I’m thinking of a number. I subtract ${s}, multiply by ${b}, divide by ${c}, then add ${k}. I end with ${r + k}. What was my number?`, x, `Undo each step in reverse: ${r + k} − ${k} = ${r}; ${r} × ${c} = ${r * c}; ${r * c} ÷ ${b} = ${x - s}; ${x - s} + ${s} = ${x}.`,
+      'Start at the end. What undoes “add”? Undo the LAST step first.', [[x - s, `Nearly there. You still need to undo “subtract ${s}.”`], [x - 2 * s, `Undoing “subtract ${s}” means adding it back.`]], { chk: a => near((a - s) * b / c + k, r + k) }); },
+  () => { const left = ri(3, 12) * 2, sp = ri(2, 9), st = (left + sp) * 2 * 3 / 2;
+    return P(`Nia spent 1/3 of her money on a book. Then she spent 1/2 of what was left on lunch. Then she spent ${$(sp)} on a snack. She has ${$(left)} now. How many dollars did she start with?`, st, `Before the snack she had ${$(left + sp)}. That was half, so before lunch she had ${$(2 * (left + sp))}. That was 2/3 of the start, so 1/3 is ${$(left + sp)} and the start was ${$(st)}.`,
+      'Go backwards. Before the snack, how much did she have? What fraction of her money is left after the book?', [[2 * (left + sp), 'That’s what she had after buying the book. Go back one more step.'], [(left + sp) * 6, 'After spending 1/3, what’s left is 2/3, not 1/3.']], { chk: a => near(a * 2 / 3 / 2 - sp, left) }); },
+  () => { const m = ri(78, 88), up = ri(1, 2), x = 5 * (m + up) - 4 * m;
+    return P(`After 4 quizzes, Leo’s mean score is ${m}. What must he score on the 5th quiz to raise his mean to ${m + up}?`, x, `Four quizzes: 4 × ${m} = ${4 * m} points. Five quizzes at ${m + up}: ${5 * (m + up)} points. He needs ${5 * (m + up)} − ${4 * m} = ${x}.`,
+      'How many total points does he have now? How many will he need after 5 quizzes?', [[m + up, `A ${m + up} would pull the mean up a little, but not all the way to ${m + up}.`], [m + 2 * up, 'You can’t average the two means. One covers 4 quizzes and the other just 1.']], { chk: a => near((4 * m + a) / 5, m + up) }); },
+  () => { const n = ri(5, 8), m = ri(12, 20), d = pick([-2, -1, 1, 2]), x = n * m - (n - 1) * (m + d);
+    return P(`The mean of ${n} numbers is ${m}. One number is erased, and the mean of the ones left is ${m + d}. What number was erased?`, x, `Before: ${n} × ${m} = ${n * m}. After: ${n - 1} × ${m + d} = ${(n - 1) * (m + d)}. The erased number is the difference, ${x}.`,
+      'Find the total before and the total after. How many numbers are left?', [[n * m - n * (m + d), 'After erasing one, there’s one fewer number in the group.'], [Math.abs(d), 'That’s how much the mean changed. Compare the totals instead.']], { chk: a => near((n * m - a) / (n - 1), m + d) }); }
+] });
+
+L.push({ id: 'detect', emoji: '🕵️', name: 'Number Detectives', blurb: 'Use factors, multiples and primes as clues.', fam: [
+  () => { const s = pick([[3, 4, 5], [4, 5, 6], [4, 6, 9], [3, 5, 6], [4, 6, 10], [5, 6, 8]]), r = ri(1, s[0] - 1), l = s.reduce(lcm), pr = s.reduce((a, b) => a * b);
+    return P(`What is the smallest whole number greater than ${r} that leaves a remainder of ${r} when you divide it by ${s[0]}, by ${s[1]}, and by ${s[2]}?`, l + r, `Take away the remainder and the number divides evenly by ${s.join(', ')}. The LCM is ${l}, so the number is ${l} + ${r} = ${l + r}.`,
+      `Imagine taking the ${r} away. What would be true about the number that’s left?`, [[l, `That divides evenly. You need a remainder of ${r}.`], [pr + r, 'That works, but it isn’t the smallest. Check whether those numbers share factors.']], { chk: a => { for (let i = r + 1; i <= a; i++) if (s.every(d => i % d === r)) return i === a; return false; } }); },
+  () => { const g = ri(3, 9), [m, n] = pick([[2, 3], [3, 4], [2, 5], [3, 5], [4, 5], [2, 7], [5, 6]]), x = g * m, y = g * n, l = g * m * n;
+    return P(`Two numbers have a GCF of ${g} and an LCM of ${l}. One of the numbers is ${x}. What is the other?`, y, `For any two numbers, GCF × LCM equals the product of the numbers. ${g} × ${l} = ${g * l}, and ${g * l} ÷ ${x} = ${y}.`,
+      'Try a small pair like 4 and 6. Multiply GCF × LCM, then multiply the two numbers. What do you notice?', [[l / x, `${l / x} × ${x} is the LCM, but check the GCF of ${l / x} and ${x}.`]], { chk: a => gcd(x, a) === g && lcm(x, a) === l }); },
+  () => { const [p, q] = pick([[2, 3], [2, 5], [2, 7], [3, 5]]), a = ri(2, p === 2 ? 4 : 2), b = ri(1, 2), N = p ** a * q ** b, f = (a + 1) * (b + 1);
+    return P(`How many factors does ${N} have? Count 1 and ${N} too.`, f, `Factor it: ${N} = ${p}${a > 1 ? sup(a) : ''} × ${q}${b > 1 ? sup(b) : ''}. Each factor uses 0 to ${a} of the ${p}s (${a + 1} choices) and 0 to ${b} of the ${q}s (${b + 1} choices). ${a + 1} × ${b + 1} = ${f}.`,
+      'List factor pairs in order, or use the prime factorization: how many of each prime could a factor use?', [[f - 2, 'Remember to count 1 and the number itself.'], [a + b, 'That’s how many prime factors multiply to make it. Count ALL the factors.'], [a * b, 'A factor can also use zero of a prime.']], { chk: x => { let c = 0; for (let i = 1; i <= N; i++) if (N % i === 0) c++; return c === x; } }); },
+  () => { const s = pick([2, 3, 5, 6, 7, 10]), t = ri(2, 6), N = s * t * t;
+    return P(`What is the smallest whole number you can multiply ${N} by to get a perfect square?`, s, `In a perfect square, every prime comes in pairs. ${N} = ${t} × ${t} × ${s}. The ${t}s are paired but ${s} isn’t, so multiply by ${s}: ${N * s} = ${s * t} × ${s * t}.`,
+      'Break the number into primes. Which primes don’t have a partner?', [[N, 'That does make a square, but there’s a smaller number that works.']], { chk: a => { for (let i = 1; i <= a; i++) if (Number.isInteger(Math.sqrt(N * i))) return i === a; return false; } }); },
+  () => { const [a, b] = pick([[2, 3], [2, 5], [3, 4], [3, 5], [4, 6], [4, 10]]), N = pick([60, 100, 120]), A = Math.floor(N / a), B = Math.floor(N / b), C = Math.floor(N / lcm(a, b));
+    return P(`How many whole numbers from 1 to ${N} are multiples of ${a} or of ${b}, but NOT of both?`, A + B - 2 * C, `Multiples of ${a}: ${A}. Multiples of ${b}: ${B}. Multiples of both (every ${lcm(a, b)}): ${C}. Those ${C} were counted in both lists, so take them out twice: ${A} + ${B} − 2 × ${C} = ${A + B - 2 * C}.`,
+      'Draw two overlapping circles. How many numbers go in the overlap?', [[A + B, 'Numbers that are multiples of both were counted twice, and they shouldn’t count at all.'], [A + B - C, 'That still includes the numbers that are multiples of both.']], { chk: x => { let c = 0; for (let i = 1; i <= N; i++) if ((i % a === 0) !== (i % b === 0)) c++; return c === x; } }); }
+] });
+
+L.push({ id: 'fracs', emoji: '🧩', name: 'Fraction Puzzlers', blurb: 'The whole keeps changing. Keep track of “of what?”', fam: [
+  () => { const [a, b, c, d] = pick([[1, 4, 2, 3], [1, 3, 3, 4], [1, 6, 3, 4], [1, 4, 5, 6], [1, 5, 2, 3], [2, 5, 2, 3]]), f = R(c * b - a * d, b * d), k = ri(2, 5), cap = f.d * k, g = f.n * k;
+    return P(`A tank is ${a}/${b} full. After ${g} gallons are added, it is ${c}/${d} full. How many gallons does the full tank hold?`, cap, `${c}/${d} − ${a}/${b} = ${frac(f)}. So ${frac(f)} of the tank is ${g} gallons. Each 1/${f.d} is ${k} gallons, and the whole tank is ${f.d} × ${k} = ${cap}.`,
+      'What fraction of the tank did those gallons fill?', [[g * d / c, `${c}/${d} is how full the tank is now. What fraction did the new gallons fill?`]].filter(t => Number.isInteger(t[0])), { unit: 'gallons', chk: x => near(x * a / b + g, x * c / d) }); },
+  () => { const [a, b, c, d] = pick([[1, 4, 1, 3], [1, 3, 1, 2], [2, 5, 1, 2], [1, 2, 3, 4], [2, 3, 3, 4], [1, 6, 1, 3], [1, 5, 1, 3]]), m = R(a * d + c * b, 2 * b * d);
+    return P(`What fraction is exactly halfway between ${a}/${b} and ${c}/${d} on a number line?`, frac(m), `Halfway is the mean: add, then take half. ${a}/${b} + ${c}/${d} = ${frac(R(a * d + c * b, b * d))}, and half of that is ${frac(m)}.`,
+      'Halfway between 4 and 10 is 7. How do you get 7 from 4 and 10?', [[`${a + c}/${b + d}`, 'Adding tops and bottoms gives a fraction in between, but not exactly halfway.'], [frac(R(a * d + c * b, b * d)), 'That’s the sum. Halfway is half of it.']], { chk: x => near(x - a / b, c / d - x) }); },
+  () => { const p = ri(3, 8), n = until(() => { const v = ri(2, 12); return v !== p && v; }), s = R(n + p, n * p);
+    return P(`Find the whole number n that makes this true: 1/${p} + 1/n = ${frac(s)}`, n, `1/n = ${frac(s)} − 1/${p} = 1/${n}, so n = ${n}.`, `What is ${frac(s)} − 1/${p}?`, [[Math.abs(s.d - p), 'You can’t subtract denominators. Rewrite with a common denominator first.']], { chk: x => near(1 / p + 1 / x, val(s)) }); },
+  () => { const n = ri(8, 30);
+    return P(`Multiply the whole chain: (1 − 1/2) × (1 − 1/3) × (1 − 1/4) × … × (1 − 1/${n}). The pattern keeps going until ${n}. What is the answer?`, `1/${n}`, `The chain is 1/2 × 2/3 × 3/4 × … × ${n - 1}/${n}. Each top cancels with the bottom before it. Only 1 on top and ${n} on the bottom survive: 1/${n}.`,
+      'Do just the first two. Then the first three. What pattern do you see?', [[`${n - 1}/${n}`, 'That’s only the last piece of the chain.'], ['0', 'None of the pieces is zero, so the product can’t be zero.']], { chk: x => { let v = 1; for (let i = 2; i <= n; i++) v *= 1 - 1 / i; return near(v, x); } }); },
+  () => { const [a, b, c, d] = pick([[3, 5, 1, 4], [2, 3, 1, 4], [3, 4, 2, 5], [2, 5, 3, 4], [5, 6, 2, 5], [3, 4, 1, 6]]), f = R(a * c, b * d), k = ri(2, 4), m = lcm(f.d, lcm(b, b * d / gcd(a, d))), N = m * k <= 120 ? m * k : m, t = N * f.n / f.d;
+    return P(`In a club, ${a}/${b} of the members play chess. ${c}/${d} of the chess players also code. ${t} members do both. How many members are in the club?`, N, `${c}/${d} of ${a}/${b} is ${frac(f)} of the club. ${frac(f)} of the club is ${t}, so the club has ${t} ÷ ${frac(f)} = ${N} members.`,
+      'What fraction of the WHOLE club does both? “Of” is a clue.', [[t * d / c, 'That’s the number of chess players. The question asks about the whole club.']].filter(x => Number.isInteger(x[0])), { unit: 'members', chk: x => near(x * a / b * c / d, t) && Number.isInteger(+(x * a / b).toFixed(9)) }); }
+] });
+
+L.push({ id: 'arch', emoji: '🏛️', name: 'Area Architects', blurb: 'Shapes with missing pieces, hidden sides and painted faces.', fam: [
+  () => { const w = ri(4, 12), k = ri(2, 8), l = w + k;
+    return P(`A rectangle has a perimeter of ${2 * (l + w)} cm. Its length is ${k} cm more than its width. What is its area in square cm?`, l * w, `Length + width is half the perimeter: ${l + w}. Take away the extra ${k} and split evenly: width ${w}, length ${l}. Area = ${l} × ${w} = ${l * w}.`,
+      'What do one length and one width add up to?', [[(l + w) * (l + w + k), 'Length + width is only HALF the perimeter. Then split it into the two sides.']], { unit: 'sq cm', chk: x => { for (let i = 1; i < 60; i++) if (2 * (i + i + k) === 2 * (l + w)) return i * (i + k) === x; return false; } }); },
+  () => { const a = ri(7, 14), b = ri(4, a - 2), w = ri(1, 3), A = (a + 2 * w) * (b + 2 * w) - a * b;
+    return P(`A garden is ${a} ft by ${b} ft. A path ${w} ft wide goes all the way around the outside. What is the area of just the path, in square feet?`, A, `Outside rectangle: ${a + 2 * w} × ${b + 2 * w} = ${(a + 2 * w) * (b + 2 * w)}. Garden: ${a} × ${b} = ${a * b}. The path is the difference, ${A}.`,
+      'How long is the big rectangle? The path is on BOTH sides.', [[(a + w) * (b + w) - a * b, 'The path adds width on both sides, not just one.'], [2 * (a + b) * w, 'You missed the four corners of the path.'], [(a + 2 * w) * (b + 2 * w), 'That’s the garden and the path together.']], { unit: 'sq ft',
+        svg: svg(260, 180, `<rect x="20" y="15" width="220" height="140" fill="#f3e3b8" stroke="#9a7b1c" stroke-width="2"/><rect x="48" y="43" width="164" height="84" fill="#d6efd9" stroke="#2e8b4a" stroke-width="2"/><text x="130" y="62" text-anchor="middle">${a} ft</text><text x="56" y="92">${b} ft</text><text x="130" y="34" text-anchor="middle">path: ${w} ft wide</text>`),
+        chk: x => { let c = 0; for (let i = -w; i < a + w; i++) for (let j = -w; j < b + w; j++) if (i < 0 || j < 0 || i >= a || j >= b) c++; return c === x; } }); },
+  () => { const c = ri(1, 4), l = ri(6, 12), w = ri(4, l - 1), H = l + 2 * c, W = w + 2 * c;
+    return P(`A sheet of cardboard is ${H} in by ${W} in. You cut a ${c} in by ${c} in square from each corner and fold up the sides to make an open box. What is its volume in cubic inches?`, l * w * c, `Each side loses ${c} in from both ends: ${H} − ${2 * c} = ${l} and ${W} − ${2 * c} = ${w}. The height is ${c}. Volume = ${l} × ${w} × ${c} = ${l * w * c}.`,
+      'Sketch it. How long is the bottom of the box after TWO corners are cut from that side?', [[(H - c) * (W - c) * c, 'A corner is cut from both ends of each side.'], [H * W * c, 'The bottom of the box is smaller than the sheet.']], { unit: 'cubic in',
+        svg: svg(250, 170, `<path d="M50 15H200V45H230V125H200V155H50V125H20V45H50Z" fill="#ece7fb" stroke="#4b3aa8" stroke-width="2.5"/><rect x="50" y="45" width="150" height="80" fill="none" stroke="#4b3aa8" stroke-dasharray="5 4" stroke-width="2"/><g fill="none" stroke="#c2410c" stroke-dasharray="4 3"><rect x="20" y="15" width="30" height="30"/><rect x="200" y="15" width="30" height="30"/><rect x="20" y="125" width="30" height="30"/><rect x="200" y="125" width="30" height="30"/></g><text x="125" y="90" text-anchor="middle">bottom</text>`),
+        chk: x => near((H - 2 * c) * (W - 2 * c) * c, x) }); },
+  () => { const n = ri(3, 7), t = ri(1, 3), a = [0, 6 * (n - 2) ** 2, 12 * (n - 2), 8][t];
+    return P(`A ${n} × ${n} × ${n} cube is built from small cubes. The outside is painted red, then the cube is taken apart. How many small cubes have exactly ${t} red face${t > 1 ? 's' : ''}?`, a, t === 1 ? `One-face cubes sit in the middle of each face: ${n - 2} × ${n - 2} = ${(n - 2) ** 2} per face, times 6 faces = ${a}.` : t === 2 ? `Two-face cubes sit along the edges, but not at the corners: ${n - 2} per edge, times 12 edges = ${a}.` : 'Three-face cubes are the corners, and every cube has 8 corners, no matter how big it is.',
+      'Where on the big cube do these small cubes sit: corners, edges, or middles of faces?', t === 1 ? [[6 * n * n, 'Cubes on the edges and corners have more than one red face.']] : t === 2 ? [[12 * n, 'The corner cubes have three red faces, so don’t count them.']] : [], { unit: 'cubes', chk: x => { let c = 0; const e = i => (i === 0) + (i === n - 1); for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) for (let k = 0; k < n; k++) if (e(i) + e(j) + e(k) === t) c++; return c === x; } }); },
+  () => { const A = pick([24, 30, 36, 40, 42, 48, 60]), ps = []; for (let i = 1; i * i <= A; i++) if (A % i === 0) ps.push([2 * (i + A / i), i]); const hi = ps[0][0], [lo, b] = ps[ps.length - 1];
+    return P(`Rectangles with whole-number sides can have an area of ${A} square units in several ways. What is the difference between the largest and smallest possible perimeters?`, hi - lo, `The long, skinny 1 × ${A} rectangle has perimeter ${hi}. The one closest to a square, ${b} × ${A / b}, has perimeter ${lo}. ${hi} − ${lo} = ${hi - lo}.`,
+      'List every pair of sides that multiplies to the area. Which shape has the most edge?', [[hi, 'That’s the largest perimeter. Now find the smallest and compare.'], [lo, 'That’s the smallest perimeter. Now find the largest and compare.'], [(hi - lo) / 2, 'Perimeter counts all four sides.']], { unit: 'units', chk: x => { const v = []; for (let i = 1; i <= A; i++) if (A % i === 0) v.push(2 * (i + A / i)); return Math.max(...v) - Math.min(...v) === x; } }); }
+] });
+
+L.push({ id: 'rates', emoji: '🏎️', name: 'Rate Racers', blurb: 'Speed, sharing and teamwork, where the obvious answer is usually wrong.', fam: [
+  () => { const [a, b] = pick([[3, 5], [2, 5], [4, 7], [3, 8], [5, 7], [2, 7]]), k = ri(3, 9), d = (b - a) * k;
+    return P(`The ratio of red marbles to blue marbles is ${a}:${b}. There are ${d} more blue marbles than red. How many marbles are there in all?`, (a + b) * k, `Blue has ${b - a} more parts than red, and those ${b - a} parts are ${d} marbles. One part is ${k}. All ${a + b} parts make ${(a + b) * k}.`,
+      'Draw bars: how many more PARTS does blue have? What is one part worth?', [[b * k, 'That’s only the blue marbles.'], [(a + b) * d, `${d} is the difference, not the size of one part.`]], { unit: 'marbles', chk: x => near(x * b / (a + b) - x * a / (a + b), d) }); },
+  () => { const [a, b, t] = pick([[3, 6, 2], [4, 12, 3], [6, 12, 4], [10, 15, 6], [5, 20, 4], [8, 24, 6], [12, 24, 8], [20, 30, 12]]);
+    return P(`Hose A fills a pool in ${a} hours. Hose B fills the same pool in ${b} hours. How many hours will it take with both hoses on?`, t, `In one hour A fills 1/${a} and B fills 1/${b}. Together that’s ${frac(R(a + b, a * b))} of the pool each hour, so it takes ${t} hours.`,
+      'How much of the pool does each hose fill in ONE hour?', [[a + b, 'Two hoses should be faster than one, not slower.'], [dec(R(a + b, 2)), 'The average is slower than hose A alone. Can that be right with extra help?']], { unit: 'hours', chk: x => near(x / a + x / b, 1) }); },
+  () => { const [u, v, m] = pick([[30, 60, 40], [20, 30, 24], [40, 60, 48], [10, 15, 12], [6, 12, 8], [20, 60, 30], [12, 24, 16]]);
+    return P(`Kai bikes and rides a bus along the same road. Going, he averages ${u} miles per hour. Coming back the same way, he averages ${v} miles per hour. What is his average speed for the whole round trip?`, m, `Pick an easy distance, like ${lcm(u, v)} miles each way. Going takes ${lcm(u, v) / u} hours and coming back takes ${lcm(u, v) / v}. That’s ${2 * lcm(u, v)} miles in ${lcm(u, v) / u + lcm(u, v) / v} hours, or ${m} mph.`,
+      `Average speed is total distance ÷ total time. Try a trip of ${lcm(u, v)} miles each way.`, [[dec(R(u + v, 2)), 'He spends more time at the slower speed, so the average isn’t in the middle.']], { unit: 'mph', chk: x => near(2 / (1 / u + 1 / v), x) }); },
+  () => { const [w, d, v] = until(() => { const w = ri(4, 10), d = ri(4, 12), v = ri(3, 12); return v !== w && w * d % v === 0 && w * d / v < 30 && [w, d, v]; });
+    return P(`${w} painters can paint a school in ${d} days. All painters work at the same speed. How many days would it take ${v} painters?`, w * d / v, `The whole job is ${w} × ${d} = ${w * d} “painter-days.” Split among ${v} painters: ${w * d} ÷ ${v} = ${w * d / v} days.`,
+      'How many days would it take ONE painter?', [[dec(R(d * v, w)), v > w ? 'More painters should take less time, not more.' : 'Fewer painters should take more time, not less.']], { unit: 'days', chk: x => near(x * v, w * d) }); },
+  () => { const [s, h, f] = until(() => { const s = ri(2, 4), h = ri(2, 5), f = s + ri(2, 8); return s * h % (f - s) === 0 && [s, h, f]; }), t = s * h / (f - s);
+    return P(`Mia starts walking a trail at ${s} miles per hour. ${h} hours later, her brother starts from the same place on a bike at ${f} miles per hour. How many hours after HE starts will he catch her?`, t, `Mia has a head start of ${s} × ${h} = ${s * h} miles. He closes the gap by ${f} − ${s} = ${f - s} miles each hour. ${s * h} ÷ ${f - s} = ${t}.`,
+      'How far ahead is she when he starts? How many miles does he gain each hour?', [[dec(R(s * h, f)), 'Mia keeps walking while he rides. How fast does the GAP shrink?'], [t + h, 'That’s the time since Mia started. The question asks about her brother.']], { unit: 'hours', chk: x => near(f * x, s * (x + h)) }); }
+] });
+
+const STREAKS = []; for (const n of [10, 15, 20, 25]) for (const p of [40, 50, 60, 70]) for (const t of [50, 60, 75, 80]) { const m = n * p / 100, x = (t * n - 100 * m) / (100 - t); if (Number.isInteger(m) && Number.isInteger(x) && x >= 3 && x <= 30) STREAKS.push([n, p, t, m, x]); }
+L.push({ id: 'pcts', emoji: '💸', name: 'Percent Paradoxes', blurb: 'Percent of WHAT? That’s always the question.', fam: [
+  () => { const p = pick([100, 200, 300, 400]), r = pick([10, 20, 30, 50]), f = p * (1 - r * r / 1e4);
+    return P(`A ${$(p)} bike goes up in price by ${r}%. Later, the new price goes down by ${r}%. What is the price now, in dollars?`, dec(R(p * (1e4 - r * r), 1e4)), `Up ${r}%: ${$(p * (100 + r) / 100)}. Then ${r}% of ${$(p * (100 + r) / 100)} is ${$(p * (100 + r) * r / 1e4)}, so it drops to ${$(f)}. The second ${r}% is taken from a bigger number.`,
+      'Find the new price first. The second percent is a percent of THAT.', [[p, 'The two changes don’t cancel. The second percent is of a bigger price.']], { unit: 'dollars', chk: x => near(x, p * (1 + r / 100) * (1 - r / 100)) }); },
+  () => { const r = pick([10, 20, 25, 30, 40]), o = ri(2, 8) * 20, s = o * (100 - r) / 100;
+    return P(`After a ${r}% discount, a jacket costs ${$(s)}. What was the price before the discount, in dollars?`, o, `${$(s)} is ${100 - r}% of the original. ${s} ÷ ${dec(R(100 - r, 100))} = ${o}.`,
+      `If ${r}% came off, what percent of the original price is left?`, [[dec(R(s * (100 + r), 100)), `The ${r}% was taken from the ORIGINAL price, not from ${$(s)}.`]], { unit: 'dollars', chk: x => near(x * (1 - r / 100), s) }); },
+  () => { const [a, b] = pick([[20, 30], [50, 20], [30, 10], [40, 25], [20, 25], [50, 50], [10, 20]]), t = 100 - (100 - a) * (100 - b) / 100;
+    return P(`A store takes ${a}% off, then takes another ${b}% off the sale price. What single percent discount gives the same final price?`, t, `Start with $100. After ${a}% off it’s ${$(100 - a)}. ${b}% off that leaves ${$(100 - t)}. That’s ${t}% off in all.`,
+      'Pretend the price is $100 and follow the money.', [[a + b, 'The second discount is taken from a smaller price, so you can’t just add them.'], [100 - t, 'That’s the percent you still pay.']], { unit: '%', chk: x => near(1 - x / 100, (1 - a / 100) * (1 - b / 100)) }); },
+  () => { const [a, b, c] = until(() => { const a = pick([15, 20, 30, 40, 60]), b = ri(2, 12) * 10, c = pick([10, 25, 50, 75]); return a * b % c === 0 && a * b % 100 === 0 && b !== a * b / c && [a, b, c]; });
+    return P(`${a}% of ${b} is the same as ${c}% of what number?`, a * b / c, `${a}% of ${b} is ${a * b / 100}. Now ask: ${c}% of what number is ${a * b / 100}? ${a * b / 100} ÷ ${dec(R(c, 100))} = ${a * b / c}.`,
+      'Work out the first part. Then you know the part and need the whole.', [[a * b / 100, `That’s ${a}% of ${b}. Now: it’s ${c}% of what?`], [dec(R(a * b * c, 1e4)), `You took ${c}% of it. Instead, it IS ${c}% of the mystery number.`]], { chk: x => near(x * c, a * b) }); },
+  () => { const [n, p, t, m, x] = pick(STREAKS);
+    return P(`Ava has made ${p}% of her first ${n} free throws. How many must she make in a row now to raise her average to ${t}%?`, x, `She has made ${m} of ${n}. After ${x} more in a row: ${m + x} out of ${n + x}, which is ${t}%. Think about misses: she has ${n - m}, and those must be ${100 - t}% of all her shots, so she needs ${n + x} shots in all.`,
+      'Her misses won’t change. What percent of all her shots can be misses at the end?', [[dec(R(t * n - 100 * m, 100)), 'Every new shot raises the number MADE and also the number TAKEN.']], { unit: 'shots', chk: v => near((m + v) / (n + v), t / 100) }); }
+] });
+
+const AGES = []; for (let k = 4; k <= 8; k++) for (let j = 2; j < k; j++) for (let s = 4; s <= 12; s++) { const y = s * (k - j) / (j - 1); if (Number.isInteger(y) && k * s >= 24 && k * s <= 50 && y <= 30) AGES.push([k, j, s, y]); }
+L.push({ id: 'sleuth', emoji: '🔐', name: 'Algebra Sleuths', blurb: 'Two mysteries at once. Use one clue to crack the other.', fam: [
+  () => { const c = ri(4, 14), k = ri(3, 12), h = c + k, l = 4 * c + 2 * k;
+    return P(`A farm has cows and chickens. There are ${h} heads and ${l} legs. How many cows are there?`, c, `If all ${h} were chickens, there would be ${2 * h} legs. There are ${l - 2 * h} extra legs, and each cow adds 2 extra, so there are ${c} cows.`,
+      `Pretend all ${h} animals are chickens. How many legs would there be? Where do the extra legs come from?`, k === c ? [] : [[k, 'That’s the number of chickens.']], { unit: 'cows', chk: x => 4 * x + 2 * (h - x) === l }); },
+  () => { const [k, j, s, y] = pick(AGES);
+    return P(`Sam’s dad is ${k} times as old as Sam. In ${y} years, he will be only ${j} times as old as Sam. How old is Sam now?`, s, `Let Sam be s, so Dad is ${k}s. In ${y} years: ${k}s + ${y} = ${j} × (s + ${y}). That gives ${k - j}s = ${(j - 1) * y}, so s = ${s}. Check: ${s} and ${k * s} become ${s + y} and ${k * s + y}.`,
+      `Make a table with “now” and “in ${y} years.” Both people get older! Guess, check and adjust, or write an equation.`, [[k * s, 'That’s Dad’s age now.'], [s + y, `That’s Sam’s age in ${y} years.`]], { unit: 'years old', chk: x => k * x + y === j * (x + y) }); },
+  () => { const n = pick([3, 5]), t = ri(0, 2), st = t ? 2 : 1, m = t === 1 ? 2 * ri(6, 25) : t === 2 ? 2 * ri(6, 25) + 1 : ri(12, 50), w = ['whole', 'even', 'odd'][t], x = m + st * (n - 1) / 2;
+    return P(`${n === 3 ? 'Three' : 'Five'} consecutive ${w} numbers add up to ${n * m}. What is the largest one?`, x, `The middle number is the mean: ${n * m} ÷ ${n} = ${m}. Consecutive ${w} numbers go up by ${st}, so the largest is ${x}.`,
+      'Think about the middle number. How is it related to the total?', [[m, 'That’s the middle number. The question asks for the largest.']].concat(t ? [[m + (n - 1) / 2, `Consecutive ${w} numbers are 2 apart.`]] : []), { chk: v => { let s = 0; for (let i = 0; i < n; i++) s += v - i * st; return s === n * m && (!t || (v % 2 === 0) === (t === 1)); } }); },
+  () => { const x = ri(3, 12), b = ri(1, 3), a = b + ri(2, 4), p = ri(2, 15), q = (a - b) * x + p;
+    return P(`A balance scale is level. On the left are ${a} identical cubes and ${an(p)}-ounce weight. On the right are ${b} cube${b > 1 ? 's' : ''} and ${an(q)}-ounce weight. How many ounces does one cube weigh?`, x, `Take ${b} cube${b > 1 ? 's' : ''} off both sides: ${a - b} cubes + ${p} = ${q}. Take ${p} off both sides: ${a - b} cubes = ${q - p}. One cube = ${x}.`,
+      'What can you take off BOTH sides and keep it level?', [[q - p, `That’s the weight of ${a - b} cubes together.`]], { unit: 'ounces', chk: v => a * v + p === b * v + q }); },
+  () => { const [a, b, c] = until(() => { const v = [ri(2, 9), ri(2, 9), ri(2, 9)]; return new Set(v).size === 3 && v; });
+    return P(`An apple and a pear cost ${$(a + b)}. A pear and a melon cost ${$(b + c)}. An apple and a melon cost ${$(a + c)}. How many dollars does one apple cost?`, a, `Add all three clues: ${2 * (a + b + c)} dollars buys two of everything, so one of each costs ${$(a + b + c)}. Take away the pear and melon (${$(b + c)}) and the apple is ${$(a)}.`,
+      'Add all three prices together. What would you be buying?', [[a + b + c, 'That’s one of each fruit. Now take away a pair you know.'], [b, 'That’s the pear.'], [c, 'That’s the melon.']], { unit: 'dollars', chk: v => (a + b - v) + (a + c - v) === b + c }); }
+] });
+
+L.push({ id: 'patt', emoji: '🌀', name: 'Pattern Proofs', blurb: 'Too long to do by hand. Find the shortcut and say why it works.', fam: [
+  () => { const t = ri(0, 2), n = ri(20, 60), [q, a, how] = [
+      [`1 + 2 + 3 + … + ${n}`, n * (n + 1) / 2, `Pair the ends: 1 + ${n}, 2 + ${n - 1}, and so on. Every pair makes ${n + 1}, and there are ${n / 2} pairs (a half pair is the middle number). ${n + 1} × ${n / 2} = ${n * (n + 1) / 2}.`],
+      [`2 + 4 + 6 + … + ${2 * n}`, n * (n + 1), `There are ${n} numbers. Pair the ends: every pair makes ${2 * n + 2}. ${2 * n + 2} × ${n / 2} = ${n * (n + 1)}.`],
+      [`1 + 3 + 5 + … + ${2 * n - 1}`, n * n, `There are ${n} odd numbers. 1 = 1², 1 + 3 = 2², 1 + 3 + 5 = 3². The sum is ${n}² = ${n * n}.`]][t], st = t ? 2 : 1, f = t === 1 ? 2 : 1, l = t === 0 ? n : t === 1 ? 2 * n : 2 * n - 1;
+    return P(`Find the sum without adding every number: ${q}`, a, how, 'Add the first and last numbers. Then the second and the second-to-last. What do you notice?', [[(f + l) * n, 'You counted every number twice. Each pair uses two numbers.']], { chk: x => { let s = 0; for (let i = f; i <= l; i += st) s += i; return s === x; } }); },
+  () => { const a = ri(3, 9), d = ri(3, 8), n = ri(12, 40), T = a + d * (n - 1);
+    return P(`A tile pattern uses ${a} tiles in Figure 1, ${a + d} in Figure 2, and ${a + 2 * d} in Figure 3. It keeps growing the same way. Which figure uses exactly ${T} tiles?`, n, `Figure 1 has ${a}. The other ${T - a} tiles were added ${d} at a time, which is ${n - 1} jumps after Figure 1. That’s Figure ${n}.`,
+      'How many tiles were added since Figure 1? How many jumps is that?', [[n - 1, 'That’s the number of jumps after Figure 1. Which figure do you land on?']], { chk: x => a + d * (x - 1) === T }); },
+  () => { const n = ri(7, 16), H = n * (n - 1) / 2;
+    return P(`At a party, every person shook hands once with every other person. There were ${H} handshakes. How many people were at the party?`, n, `Each of n people shakes n − 1 hands, but that counts each handshake twice. n × (n − 1) = ${2 * H}, and ${n} × ${n - 1} = ${n * (n - 1)}.`,
+      'Try it with 2, 3, 4 and 5 people. Make a table and find the pattern.', [[n - 1, 'That’s how many hands each person shook. Count the person too.']], { unit: 'people', chk: x => { let c = 0; for (let i = 0; i < x; i++) for (let j = i + 1; j < x; j++) c++; return c === H; } }); },
+  () => { const b = pick([2, 3, 7, 8]), n = ri(21, 99), cyc = [1, 2, 3, 4].map(i => b ** i % 10), a = cyc[(n - 1) % 4];
+    return P(`What is the ones digit of ${b}${sup(n)}? (That’s ${b} multiplied by itself, with ${n} ${b}s.)`, a, `The ones digits of the powers of ${b} repeat: ${cyc.join(', ')}, then again. ${n} ÷ 4 leaves a remainder of ${n % 4}, which lands on ${a}.`,
+      `Write the ones digits of ${b}¹, ${b}², ${b}³, ${b}⁴, ${b}⁵. When does it start over?`, [[b * n % 10, 'An exponent means repeated multiplication, not times.']], { chk: x => Number(BigInt(b) ** BigInt(n) % 10n) === x }); },
+  () => { const [f, d] = pick([['1/7', '142857'], ['2/7', '285714'], ['3/7', '428571'], ['5/37', '135'], ['4/27', '148'], ['1/13', '076923'], ['7/37', '189']]), n = ri(50, 200), a = d[(n - 1) % d.length];
+    return P(`${f} = 0.${d}${d}… and the digits ${d} repeat forever. What is the ${n}${n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th'} digit after the decimal point?`, a, `The block is ${d.length} digits long. ${n} ÷ ${d.length} leaves a remainder of ${n % d.length}, so it’s the ${n % d.length ? 'digit in spot ' + n % d.length : 'last digit'} of the block: ${a}.`,
+      'How long is the repeating block? How many full blocks fit?', [[d[n % d.length], 'You’re off by one spot. Check where the first digit of the block lands.']], { chk: x => { let [p, q] = f.split('/').map(Number), r = p, g; for (let i = 0; i < n; i++) { r *= 10; g = Math.floor(r / q); r %= q; } return g === x; } }); }
+] });
+
+L.push({ id: 'ints', emoji: '❄️', name: 'Integer Extremes', blurb: 'Below zero, strange rules and surprising maximums.', fam: [
+  () => { const [v, a, top] = until(() => { const v = [-ri(5, 9), -ri(3, 8), -ri(1, 3), ri(2, 5), ri(3, 7)]; if (new Set(v).size < 5) return 0; const ps = []; for (let i = 0; i < 5; i++) for (let j = i + 1; j < 5; j++) for (let k = j + 1; k < 5; k++) ps.push(v[i] * v[j] * v[k]); return [v, Math.max(...ps), 0]; }), hi = Math.max(v[3], v[4]), ng = v.filter(x => x < 0).sort((x, y) => x - y).slice(0, 2), l = shuffle(v);
+    return P(`Choose three different numbers from this list and multiply them: ${l.join(', ').replace(/-/g, '−')}. What is the largest product you can make?`, a, `Two negatives make a positive, so use the two most negative numbers with the largest positive: (${ng[0]}) × (${ng[1]}) × ${hi} = ${a}.`.replace(/-/g, '−'),
+      'What happens when you multiply two negatives? Could they help you?', [[Math.abs(v[0] * v[1] * v[2]), 'Three negatives multiply to a negative number.'], [ng[0] * ng[1], 'Choose THREE numbers.']], { chk: x => { let b = -1e9; for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) for (let k = 0; k < 5; k++) if (i !== j && j !== k && i !== k) b = Math.max(b, v[i] * v[j] * v[k]); return b === x; } }); },
+  () => { const a = ri(2, 9), b = until(() => { const b = ri(3, 12); return b !== a && b; }), s = b - a;
+    return P(`Two integers multiply to ${-a * b} and add to ${s}. What is the greater of the two?`.replace(/-/g, '−'), b, `A negative product means one number is negative. Factor pairs of ${a * b} that are ${Math.abs(s)} apart: ${a} and ${b}. To add to ${String(s).replace('-', '−')}, they must be −${a} and ${b}.`,
+      'One number is positive and one is negative. Why? Now list factor pairs.', [[-a, 'That’s the lesser one.'], [a, 'Check the signs: do your two numbers add to the right sum?']], { chk: x => x * (s - x) === -a * b && x >= s - x }); },
+  () => { const a = ri(10, 40), k = ri(2, 4), b = a + k; let s = 0; for (let i = a + 1; i <= b; i++) s += i;
+    return P(`What is the sum of all the integers from −${a} to ${b}, including both ends?`, s, `Every number from −${a} to ${a} pairs with its opposite and makes 0. Only ${Array.from({ length: k }, (_, i) => a + 1 + i).join(' + ')} is left, which is ${s}.`,
+      'What is −1 + 1? What is −2 + 2? What’s left at the end?', [[k, 'Opposites cancel, but add up the numbers that are left over.'], [b, 'More than one number is left after the opposites cancel.']], { chk: x => { let t = 0; for (let i = -a; i <= b; i++) t += i; return t === x; } }); },
+  () => { const [n, d] = pick([[1, 4], [3, 4], [1, 3], [2, 3], [2, 5], [3, 5]]), u = ri(2, 6), len = d * u, a = -ri(3, len + 4), b = a + len, x = a + n * u, m = v => String(v).replace('-', '−');
+    return P(`On a number line, A is at ${m(a)} and B is at ${m(b)}. Point P is ${n}/${d} of the way from A to B. What number is at P?`, x, `From ${m(a)} to ${m(b)} is ${len} units. ${n}/${d} of ${len} is ${n * u}. Start at A and go right: ${m(a)} + ${n * u} = ${m(x)}.`,
+      'How far apart are A and B? Where do you start counting from?', [[n * u, 'That’s the distance from A. Start at A, not at zero.'], [b - n * u, 'You started from B. P is measured from A.']], { chk: v => near((v - a) / (b - a), n / d) }); },
+  () => { const a = ri(3, 8), x = until(() => { const x = ri(-6, 12); return x !== 0 && x !== 1 && x; }), v = a * x - (a + x), m = s => String(s).replace('-', '−');
+    return P(`Here’s a made-up operation: a ★ b = a × b − (a + b). For example, 4 ★ 5 = 20 − 9 = 11. If ${a} ★ n = ${m(v)}, what is n?`, x, `${a}n − (${a} + n) = ${m(v)}. That’s ${a - 1}n − ${a} = ${m(v)}, so ${a - 1}n = ${m(v + a)} and n = ${m(x)}.`,
+      `Write the rule with ${a} in place of a and n in place of b. Or test some numbers and watch how the answer changes.`, [[a * v - (a + v), `You found ${a} ★ ${m(v)}. Here, ${m(v)} is the RESULT.`]], { chk: n => a * n - (a + n) === v }); }
+] });
+
+const ADDS = []; for (let r = 2; r <= 6; r++) for (let b = 3; b <= 9; b++) for (const [n, d] of [[1, 2], [2, 3], [3, 4], [3, 5], [4, 5]]) { const x = (n * (r + b) - d * r) / (d - n); if (Number.isInteger(x) && x >= 2 && x <= 25) ADDS.push([r, b, n, d, x]); }
+L.push({ id: 'chance', emoji: '🎲', name: 'Chance & Choice', blurb: 'Count every possibility without missing one or counting it twice.', fam: [
+  () => { const d = shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9]).slice(0, ri(4, 5)).sort(), e = d.filter(x => x % 2 === 0).length, n = d.length; if (!e || e === n) return L.find(l => l.id === 'chance').fam[0]();
+    return P(`How many 3-digit EVEN numbers can you make using the digits ${d.join(', ')} if you can’t use a digit twice in the same number?`, e * (n - 1) * (n - 2), `Start with the pickiest spot: the ones digit must be even (${e} choice${e > 1 ? 's' : ''}). Then ${n - 1} digits are left for one spot and ${n - 2} for the other. ${e} × ${n - 1} × ${n - 2} = ${e * (n - 1) * (n - 2)}.`,
+      'Which spot has a special rule? Fill that one first.', [[n * (n - 1) * (n - 2), 'That counts the odd numbers too.'], [e * n * n, 'You can’t use a digit twice, so there are fewer choices each time.']], { chk: x => { let c = 0; for (const a of d) for (const b of d) for (const f of d) if (a !== b && b !== f && a !== f && f % 2 === 0) c++; return c === x; } }); },
+  () => { const [r, b, n, d, x] = pick(ADDS);
+    return P(`A bag has ${r} red and ${b} blue marbles. How many red marbles must you ADD so the probability of picking red is ${n}/${d}?`, x, `The ${b} blue marbles don’t change. They must be ${d - n}/${d} of the bag, so the bag needs ${b * d / (d - n)} marbles. That’s ${b * d / (d - n) - b} red, which is ${x} more than ${r}.`,
+      'The blue marbles don’t change. What fraction of the bag should be blue at the end?', [[x + r, 'That’s the total number of red marbles. How many did you add?']], { unit: 'red marbles', chk: v => near((r + v) / (r + b + v), n / d) }); },
+  () => { const s = ri(8, 11); let c = 0; for (let i = 1; i <= 6; i++) for (let j = 1; j <= 6; j++) if (i + j >= s) c++;
+    return P(`You roll two regular dice and add them. What is the probability that the sum is ${s} or more? Give a fraction.`, frac(R(c, 36)), `There are 6 × 6 = 36 equally likely rolls. Of those, ${c} have a sum of ${s} or more. ${c}/36 = ${frac(R(c, 36))}.`,
+      'Draw a 6 by 6 grid of all the rolls. 3 + 5 and 5 + 3 are different rolls.', [[frac(R(13 - s, 11)), 'The sums 2 to 12 aren’t equally likely. Count the rolls, not the sums.']], { frac: 1, chk: x => near(x, c / 36) }); },
+  () => { const n = ri(3, 6), T = 2 ** n;
+    return P(`You flip a coin ${n} times. What is the probability of getting AT LEAST one head? Give a fraction.`, `${T - 1}/${T}`, `There are 2 multiplied ${n} times = ${T} outcomes. Only one of them, all tails, has no heads. So ${T - 1} of ${T} work.`,
+      'It may be easier to count the ways it FAILS. What would that look like?', [[`1/${T}`, 'That’s the chance of NO heads.'], [`${n}/${T}`, 'That’s the chance of EXACTLY one head.'], ['1/2', 'That’s the chance on a single flip.']], { frac: 1, chk: x => { let c = 0; for (let i = 0; i < T; i++) if (i) c++; return near(x, c / T); } }); },
+  () => { const e = ri(2, 5), n = ri(2, 3), W = (a, b) => a && b ? W(a - 1, b) + W(a, b - 1) : 1, c = 46; let g = '';
+    for (let i = 0; i <= e; i++) g += `<path d="M${30 + i * c} 20V${20 + n * c}"/>`; for (let j = 0; j <= n; j++) g += `<path d="M30 ${20 + j * c}H${30 + e * c}"/>`;
+    return P(`Streets make a grid. School is ${e} blocks east and ${n} blocks north of home. If you only walk east or north, how many different routes are there from home to school?`, W(e, n), `Label each corner with the number of ways to reach it: add the number to its left and the number below. The corner at school gets ${W(e, n)}.`,
+      'Write a 1 at every corner along the bottom and left sides. Each other corner is the sum of the two corners that lead to it.', [[e * n, 'That’s the number of blocks in the grid. Count routes.'], [e + n, 'That’s how long each route is. How many different routes are there?']], { unit: 'routes',
+        svg: svg(70 + e * c, 60 + n * c, `<g stroke="#8a93a6" stroke-width="3" fill="none">${g}</g><circle cx="30" cy="${20 + n * c}" r="8" fill="#0f7b8a"/><circle cx="${30 + e * c}" cy="20" r="8" fill="#c2410c"/><text x="24" y="${46 + n * c}">Home</text><text x="${30 + e * c}" y="12" text-anchor="middle" font-size="13">School</text>`),
+        chk: x => { let k = 0; for (let m = 0; m < 2 ** (e + n); m++) if (m.toString(2).replace(/0/g, '').length === n) k++; return k === x; } }); }
+] });
+
+// ── Mixed bosses: one opens after each pair of Master Missions ──
+const BOSS = [
+  { id: 'mix1', emoji: '🐲', name: 'The Shapeshifter', pool: ['mean', 'multi', 'gcflcm', 'prime', 'divmean', 'ops', 'div2', 'decdiv'], deep: ['back', 'detect'] },
+  { id: 'mix2', emoji: '🦑', name: 'The Fraction Kraken', pool: ['frmul', 'frdivu', 'frdiv', 'frsub', 'frasdiv', 'area', 'tri', 'vol'], deep: ['fracs', 'arch'] },
+  { id: 'mix3', emoji: '🦂', name: 'The Rate Scorpion', pool: ['urate', 'ratio', 'prop', 'pct', 'pctchg', 'decdiv', 'metric', 'decmul'], deep: ['rates', 'pcts'] },
+  { id: 'mix4', emoji: '🦅', name: 'The Equation Griffin', pool: ['expr', 'eq2', 'dist', 'like', 'exp', 'ops', 'ineq'], deep: ['sleuth', 'patt'] },
+  { id: 'mix5', emoji: '🌋', name: 'The Final Volcano', pool: ['intas', 'intmd', 'abs', 'coord', 'prob', 'mean', 'circle'], deep: ['ints', 'chance'] }];
+const ALL = L.concat(BOSS), BY = {}; ALL.forEach((x, i) => { x.n = i; BY[x.id] = x; });
+const clean = (p, skill) => { const q = Object.assign({}, p); delete q.chk; q.skill = skill; const seen = [M.parse(p.a)]; q.traps = p.traps.filter(([t]) => { const v = M.parse(t); if (!v || seen.some(s => M.req(s, v))) return false; seen.push(v); return true; }); return q; };
+const masterSet = id => shuffle(BY[id].fam).map(f => clean(f(), id));
+const bossSet = (id, mastered) => { const b = BY[id]; let pool = b.pool.filter(s => mastered.includes(s)); if (pool.length < 6) pool = b.pool;
+  return shuffle(shuffle(pool).slice(0, 6).map(s => M.make(s)).concat(b.deep.map(d => clean(pick(BY[d].fam)(), d)))); };
+// Second half of the save code: 15 Level 2 badges + a 5-bit check
+const AL = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+const enc = (ids, who) => { let v = 0; ids.forEach(i => { v |= 1 << BY[i].n; }); let N = v * 32 + (M.djb2('L2' + who + v) & 31), s = ''; for (let i = 0; i < 4; i++) { s = AL[N % 32] + s; N = Math.floor(N / 32); } return s; };
+const decd = (s, who) => { let N = 0; for (const c of s) { const d = AL.indexOf(c); if (d < 0) return null; N = N * 32 + d; } const v = Math.floor(N / 32); return (M.djb2('L2' + who + v) & 31) === N % 32 ? ALL.filter(x => v >> x.n & 1).map(x => x.id) : null; };
+M.DEEP = { MASTER: L, BOSS, ALL, BY, masterSet, bossSet, enc, dec: decd };
+if (typeof module !== 'undefined' && module.exports) module.exports = M;
+})(typeof window !== 'undefined' ? window.MATH : require('./math.js'));
+</script>
 <script src="config.js"></script>
 <script>
 (function(){
@@ -962,14 +1195,30 @@ let ST = null;
 try { ST = JSON.parse(localStorage.getItem(KEY)); } catch(e) { ST = null; }
 function save(){ try { localStorage.setItem(KEY, JSON.stringify(ST)); } catch(e) {} }
 const isM = id => ST.m.includes(M.BY_ID[id].i);
-const codeNow = () => M.encode(ST.m, ME.i);
+const X = M.DEEP;
+const shortCode = () => M.encode(ST.m, ME.i);                       // the part the teacher page reads
+const codeNow = () => shortCode() + (ST.l2.length ? '-' + X.enc(ST.l2, ME.i) : '');
+const CAP1 = CFG.dailyBadges || 3, CAP2 = CFG.dailyMasters || 2;     // new badges allowed per day
+const dayNo = () => { const d = new Date(); return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); };
+const DEMO_FREE = !!ME.d;                                            // the demo has no daily limits
+// Fills in anything an older save doesn't have, and schedules comeback checks for badges already earned.
+function upgrade(){ if (!ST) return;
+  for (const [k, v] of [['l2', []], ['l2s', {}], ['cb', {}], ['sw', {}], ['pr', {}], ['nt', {}], ['run', {}], ['wait', {}], ['bd', {}]]) if (!ST[k]) ST[k] = v;
+  let n = 0; PLAN.map(p => p[0]).concat(M.SK.map(k => k.id)).forEach(id => { if (isM(id) && !ST.cb[id]) ST.cb[id] = {due: dayNo() + Math.floor(n++ / 4), n: 0}; }); }
+const earned = t => ST.bd.d === dayNo() ? (ST.bd[t] || 0) : 0;
+function countBadge(t){ if (ST.bd.d !== dayNo()) ST.bd = {d: dayNo()}; ST.bd[t] = (ST.bd[t] || 0) + 1; }
+const full1 = () => !DEMO_FREE && earned('a') >= CAP1, full2 = () => !DEMO_FREE && earned('b') >= CAP2;
+const dueList = () => Object.keys(ST.cb).filter(id => M.BY_ID[id] && isM(id) && ST.cb[id].n < 2 && ST.cb[id].due <= dayNo()).sort((a, b) => ST.cb[a].due - ST.cb[b].due);
+const open2 = () => !queue().length;
+function giveStars(id, n){ const had = ST.sw[id] || 0, v = Math.min(3, had + n); ST.stars += v - had; ST.sw[id] = v; save(); return v - had; }
 
 const DEMO = !!ME.d;
 if (DEMO){
   const bar = document.createElement('div');
   bar.setAttribute('style','position:sticky;top:0;z-index:50;background:#fff6d6;border-bottom:1px solid #e8d48a;color:#5a4a12;padding:8px 14px;font:600 14px system-ui,sans-serif;text-align:center');
-  bar.innerHTML = '👀 Demo mode. Try anything! Your progress stays on this device and is never sent to the teacher. <button id="demoReset" style="margin-left:8px;font:inherit;padding:3px 10px;border-radius:8px;border:1px solid #c9b257;background:#fff;cursor:pointer">Start over</button>';
+  bar.innerHTML = '👀 Demo mode. Try anything! Your progress stays on this device and is never sent to the teacher. <button id="demoReset" style="margin-left:8px;font:inherit;padding:3px 10px;border-radius:8px;border:1px solid #c9b257;background:#fff;cursor:pointer">Start over</button><button id="demoL2" style="margin-left:8px;font:inherit;padding:3px 10px;border-radius:8px;border:1px solid #c9b257;background:#fff;cursor:pointer">Skip to Level 2</button>';
   document.body.insertBefore(bar, document.body.firstChild);
+  bar.querySelector('#demoL2').onclick = () => { ST = {m: PLAN.map(([id]) => M.BY_ID[id].i), rt: [], days: [], stars: 0}; upgrade(); save(); home(); };
   bar.querySelector('#demoReset').onclick = () => { try { localStorage.removeItem(KEY); } catch(e) {} location.reload(); };
 }
 
@@ -988,7 +1237,7 @@ function send(evt){
   const f = CFG.fields, body = new URLSearchParams();
   const put = (k, v) => { if (f[k]) body.append(f[k], v == null ? '' : String(v)); };
   put('student', ME.n); put('id', ME.i); put('event', evt.event); put('level', evt.level || ''); put('pattern', evt.pattern || '');
-  put('score', evt.score || ''); put('missed', evt.missed || ''); put('code', codeNow()); put('details', evt.details || '');
+  put('score', evt.score || ''); put('missed', evt.missed || ''); put('code', ST ? shortCode() : ''); put('details', evt.details || '');
   try { fetch(CFG.formAction, {method:'POST', mode:'no-cors', body}); } catch(e) {}
 }
 
@@ -1000,50 +1249,189 @@ function welcome(){
      <div class="row"><button class="btn" id="go">Let’s go! 🚀</button></div>
      <p class="muted" style="margin-top:22px">Played on another computer or tablet? <button class="linkbtn" id="have">I have a save code</button></p>
      <div id="restore"></div></div>`;
-  app.querySelector('#go').onclick = () => { ST = {m: [], rt: [], days: [], stars: 0}; save(); send({event:'start', details:'Started'}); home(); };
+  app.querySelector('#go').onclick = () => { ST = {m: [], rt: [], days: [], stars: 0}; upgrade(); save(); send({event:'start', details:'Started'}); home(); };
   app.querySelector('#have').onclick = () => restoreBox(app.querySelector('#restore'));
 }
 function restoreBox(el){
-  el.innerHTML = `<div class="row"><input class="ans" id="code" placeholder="ABCD-EFGH-JKLM" style="font-size:1.3rem;width:280px;text-transform:uppercase"><button class="btn" id="use">Use code</button></div><div class="fb" id="cfb"></div>`;
+  el.innerHTML = `<div class="row"><input class="ans" id="code" placeholder="ABCD-EFGH-JKLM" style="font-size:1.3rem;width:340px;text-transform:uppercase"><button class="btn" id="use">Use code</button></div><div class="fb" id="cfb"></div>`;
   const go = () => {
-    const d = M.decode(el.querySelector('#code').value, ME.i), fb = el.querySelector('#cfb');
+    const raw = el.querySelector('#code').value.toUpperCase().replace(/[^0-9A-Z]/g, ''), l2 = raw.length === 16 ? X.dec(raw.slice(12), ME.i) : [], d = l2 && M.decode(raw.slice(0, 12), ME.i), fb = el.querySelector('#cfb');
     if (!d){ fb.className = 'fb bad'; fb.textContent = 'That code doesn’t match this link. Check each letter and try again.'; return; }
     const keep = ST || {days: [], stars: 0};
-    ST = {m: d, rt: [], days: keep.days, stars: keep.stars}; save(); send({event:'restore', details:'Restored from save code'}); home();
+    ST = {m: d, rt: [], days: keep.days, stars: keep.stars, l2, bd: keep.bd, wait: keep.wait}; upgrade(); save(); send({event:'restore', details:'Restored from save code'}); home();
   };
   el.querySelector('#use').onclick = go; el.querySelector('#code').onkeydown = e => { if (e.key === 'Enter') go(); };
 }
 
 function home(){
   if (!ST){ welcome(); return; }
+  upgrade(); save();
   const done = masteredPlan().length, total = PLAN.length, q = queue(), s = streak();
   const badges = M.SK.filter(k => ST.m.includes(k.i));
   let cards;
-  if (!q.length) cards = `<div class="mcard big"><span class="emo">🏆</span><span class="tag">Champion</span><h3>You finished every mission!</h3><span class="sub">Replay any badge below to keep your skills sharp, and tell your teacher. More missions are on the way.</span></div>`;
+  if (!q.length) cards = `<div class="mcard big"><span class="emo">🏆</span><span class="tag">Champion</span><h3>You finished every mission!</h3><span class="sub">Level 2 is open. These problems are supposed to take a while, so grab scratch paper.</span></div>`;
   else cards = q.slice(0, 6).map(([id, kind], n) => { const k = M.BY_ID[id], retry = ST.rt.includes(id), [label, cls] = retry ? ['Try again', 'retry'] : TAG[kind];
-    const start = n === 0 && !done && !retry;
-    return `<button class="mcard ${start ? 'first' : ''}" data-m="${id}"><span class="emo">${k.emoji}</span><span class="tag ${cls}">${start ? 'Start here' : label}</span><h3>${esc(k.name)}</h3><span class="sub">${esc(k.blurb)}</span></button>`; }).join('');
+    const start = n === 0 && !done && !retry, lock = full1();
+    return `<button class="mcard ${start ? 'first' : ''}" data-m="${id}" ${lock ? 'disabled' : ''}><span class="emo">${k.emoji}</span><span class="tag ${cls}">${start ? 'Start here' : label}</span><h3>${esc(k.name)}</h3><span class="sub">${esc(k.blurb)}</span></button>`; }).join('');
   app.innerHTML = `<div class="hero"><div class="blob"></div><div class="blob2"></div>
     <h1>${esc(ME.n)}’s Math Studio</h1>
     <div class="bar"><i style="width:${Math.round(100 * done / Math.max(1, total))}%"></i></div><div style="font-size:.9rem;margin-top:4px">${done} of ${total} missions mastered</div>
-    <div class="badges"><span class="pill">🔥 ${s ? s + '-day streak' : 'Start a streak today!'}</span><span class="pill">⭐ ${ST.stars} stars</span><span class="pill">🏅 ${badges.length} badges</span></div></div>
+    <div class="badges"><span class="pill">🔥 ${s ? s + '-day streak' : 'Start a streak today!'}</span><span class="pill">⭐ ${ST.stars} stars</span><span class="pill">🏅 ${badges.length} badges</span>${open2() ? `<span class="pill">🧠 ${ST.l2.length} of ${X.ALL.length} Level 2</span>` : ''}</div></div>
    ${ME.m ? `<div class="note"><span style="font-size:1.6rem">✏️</span><div><b>A note from Mr. AB</b>${esc(ME.m)}</div></div>` : ''}
-   <h2>🚀 ${q.length ? 'Choose a mission' : 'All done'}</h2>
+   ${comebackCard()}
+   ${open2() ? deepHTML() : ''}
+   <h2>🚀 ${q.length ? 'Choose a mission' : 'Level 1'}</h2>
+   ${q.length && full1() ? `<p class="muted">You earned ${earned('a')} new badges today, and that’s the daily limit. New missions open tomorrow. You can still replay any badge.</p>` : ''}
    <div class="missions">${cards}</div>
+   ${q.length ? '<p class="muted" style="margin-top:10px">🧠 Finish your missions to unlock Level 2: harder puzzles and mixed bosses.</p>' : ''}
    ${q.length > 6 ? `<p class="muted" style="margin-top:10px">${q.length - 6} more mission${q.length - 6 === 1 ? '' : 's'} will appear as you finish these.</p>` : ''}
-   ${badges.length ? `<h2>🏅 Badge shelf <span class="muted" style="font-size:.9rem;font-weight:400">tap one to practice it again</span></h2><div class="shelf">${badges.map(k => `<button class="badge" data-replay="${k.id}"><span>${k.emoji}</span>${esc(k.name)}</button>`).join('')}</div>` : ''}
+   ${badges.length ? `<h2>🏅 Badge shelf <span class="muted" style="font-size:.9rem;font-weight:400">tap one to practice it again</span></h2><div class="shelf">${badges.map(k => `<button class="badge" data-replay="${k.id}"><span>${k.emoji}</span>${esc(k.name)}${ST.cb[k.id] && ST.cb[k.id].n >= 2 ? ' 🔒' : ''}</button>`).join('')}</div><p class="muted" style="font-size:.9rem">🔒 means locked in: you still knew it when it came back, twice.</p>` : ''}
    <h2>👪 For grown-ups</h2><div class="grown" id="grown"><button class="btn ghost" id="og">Show what ${esc(ME.n)} is working on</button></div>
    <footer>Your progress is saved on this device. Save code: <b>${codeNow()}</b></footer>`;
   app.querySelectorAll('[data-m]').forEach(b => b.onclick = () => mission(b.dataset.m, 0, false));
   app.querySelectorAll('[data-replay]').forEach(b => b.onclick = () => mission(b.dataset.replay, 0, true));
   app.querySelector('#og').onclick = grownups;
+  const cb = app.querySelector('#cb'); if (cb) cb.onclick = comeback;
+  app.querySelectorAll('[data-deep]').forEach(b => b.onclick = () => deep(b.dataset.deep, false));
+  app.querySelectorAll('[data-again]').forEach(b => b.onclick = () => deep(b.dataset.again, true));
 }
+
+// ── Level 2 ──
+const mins = t => { const s = Math.round((Date.now() - t) / 1000); return s < 60 ? s + ' sec' : Math.round(s / 60) + ' min'; };
+const starRow = n => '⭐'.repeat(n) + '☆'.repeat(3 - n);
+
+function comebackCard(){
+  const d = dueList(); if (!d.length || ST.cbd === dayNo()) return '';
+  const n = Math.min(4, d.length);
+  return `<h2>🪃 Comeback check</h2><div class="missions"><button class="mcard first" id="cb" style="grid-column:1/-1"><span class="tag">${open2() ? 'Do this first' : 'Quick check'}</span><h3>Do you still know ${n === 1 ? 'this one' : 'these ' + n}?</h3><span class="sub">${n * 2} problems from ${n === 1 ? 'a badge' : 'badges'} you already earned. No hints.${open2() ? ' Level 2 opens when you finish.' : ''}</span></button></div>`;
+}
+function deepHTML(){
+  const gate = !DEMO_FREE && dueList().length > 0 && ST.cbd !== dayNo(), lim = full2(), left = X.MASTER.filter(m => !ST.l2.includes(m.id)).slice(0, 4);
+  const boss = X.BOSS.filter(b => !ST.l2.includes(b.id) && b.deep.every(d => ST.l2.includes(d)));
+  const card = (x, cls, tag, sub) => { const w = !DEMO_FREE && ST.wait[x.id] >= dayNo(), off = gate || lim || w, run = ST.run[x.id];
+    return `<button class="mcard ${cls}" data-deep="${x.id}" ${off ? 'disabled' : ''}><span class="emo">${x.emoji}</span><span class="tag">${w ? 'Back tomorrow' : run ? 'Keep going' : tag}</span><h3>${esc(x.name)}</h3><span class="sub">${esc(w ? 'Sleep on it. New numbers will be ready tomorrow.' : sub)}</span></button>`; };
+  const got = X.ALL.filter(x => ST.l2.includes(x.id));
+  return `<h2>🧠 Level 2</h2>
+    ${gate ? '<p class="muted">Finish your comeback check to open today’s puzzles.</p>' : lim ? `<p class="muted">You earned ${earned('b')} Level 2 badges today. That’s the daily limit. More open tomorrow.</p>` : '<p class="muted">Five problems, five different ideas. Being stuck for a while is normal here.</p>'}
+    <div class="missions">${boss.map(b => card(b, 'boss', 'Mixed boss', '8 problems from all over. No hints, and no clue which skill each one needs. 7 of 8 wins.')).join('')}${left.map(m => card(m, 'deep', 'Master mission', m.blurb)).join('')}
+    ${!left.length && !boss.length ? '<div class="mcard big deep"><span class="emo">🌟</span><h3>You finished Level 2!</h3><span class="sub">Play any badge again to go for three stars. The numbers are new each time.</span></div>' : ''}</div>
+    ${got.length ? `<h2>🏆 Level 2 badges</h2><div class="shelf">${got.map(x => `<button class="badge" data-again="${x.id}"><span>${x.emoji}</span>${esc(x.name)} ${starRow(ST.l2s[x.id] || 1)}</button>`).join('')}</div>` : ''}`;
+}
+
+const shell = (x, sub) => { app.innerHTML = `<button class="back">← My missions</button><div class="panel"><div style="display:flex;align-items:center;gap:12px"><span style="font-size:2.4rem">${x.emoji}</span><div><h2 style="margin:0">${esc(x.name)}</h2><div class="muted">${esc(sub)}</div></div></div><div id="stage" style="margin-top:18px"></div></div>`;
+  app.querySelector('.back').onclick = home; markDay(); window.scrollTo(0, 0); return app.querySelector('#stage'); };
+const short = q => q.length > 70 ? q.slice(0, 70) + '…' : q;
+
+// Progress inside a mission is saved, so leaving and coming back can't swap a hard problem for a new one.
+function deep(id, again){
+  const x = X.BY[id], isBoss = !!x.deep, key = id;
+  if (!again && !DEMO_FREE && (full2() || ST.wait[id] >= dayNo())){ home(); return; }
+  const stage = shell(x, isBoss ? 'Mixed boss' : x.blurb);
+  const old = ST.run[key];
+  const begin = () => { if (!ST.run[key]){ ST.run[key] = {ps: isBoss ? X.bossSet(id, ST.m.map(i => M.SK[i].id)) : X.masterSet(id), i: 0, r: [], t: Date.now()}; save(); } (isBoss ? bossRun : masterRun)(stage, x, key); };
+  if (old){ begin(); return; }
+  stage.innerHTML = `<div class="center"><div class="emo">${x.emoji}</div>${isBoss
+    ? `<h3>8 problems. No hints. One try each.</h3><p>The problems are mixed up, so first decide what kind of math each one needs. Get 7 right to win.</p>`
+    : `<h3>5 puzzles, 2 points each</h3><p>Solve it on the first try with no hint for 2 points. With a hint or a second try, it’s 1 point. You need 7 points and a good explanation to earn the badge.</p>`}
+    <p class="muted">Get scratch paper. If you leave, your place is saved.</p><div class="row"><button class="btn" id="go">Start</button></div></div>`;
+  stage.querySelector('#go').onclick = begin;
+}
+const dots = (run, n) => `<div class="dots">${Array.from({length: n}, (_, j) => `<i class="${j < run.r.length ? 'p' + run.r[j].pt : j === run.i ? 'cur' : ''}"></i>`).join('')}</div>`;
+
+function masterRun(stage, x, key){
+  const run = ST.run[key], N = run.ps.length;
+  if (run.i >= N){ explain(stage, x, key); return; }
+  const p = run.ps[run.i]; run.c = run.c || {tries: 0, hint: 0, v: []};
+  const c = run.c, next = () => { run.i++; run.c = null; save(); masterRun(stage, x, key); };
+  const close = pt => { run.r.push({pt, v: c.v.slice(), h: c.hint}); save(); };
+  stage.innerHTML = `${dots(run, N)}<p class="count">Puzzle ${run.i + 1} of ${N}</p>${figure(p)}<div class="prompt long">${esc(p.q)}</div>${answerBox(p)}
+    <div class="row"><button class="btn" id="ck">Check</button><button class="btn ghost" id="hb">💡 Hint (costs 1 point)</button></div><div id="hz"></div><div class="fb" id="fb"></div>`;
+  const fb = stage.querySelector('#fb'), hz = stage.querySelector('#hz'), hb = stage.querySelector('#hb');
+  const showHint = () => { hz.innerHTML = `<div class="hint">💡 ${esc(p.hint)}</div>`; hb.remove(); };
+  if (c.hint) showHint();
+  if (c.tries === 1){ fb.className = 'fb bad'; fb.innerHTML = 'You have one more try on this puzzle.'; }
+  hb.onclick = () => { c.hint = 1; save(); showHint(); };
+  const done = html => { stage.querySelectorAll('#in,#ck,#hb').forEach(e => e.disabled = true); fb.innerHTML = html + `<div class="how">${show(p.how)}</div><div class="row"><button class="btn" id="nx">${run.i + 1 < N ? 'Next puzzle →' : 'Last step →'}</button></div>`; const b = stage.querySelector('#nx'); b.onclick = next; b.focus(); };
+  if (run.r.length > run.i){ const pt = run.r[run.i].pt; fb.className = 'fb ' + (pt ? 'good' : 'bad'); done(pt ? 'You solved this one.' : `The answer is <b>${show(p.a)}</b>.`); return; }
+  wireAnswer(stage, p, v => { c.v.push(v);
+    if (M.same(v, p.a, p)){ const pt = c.hint || c.tries ? 1 : 2; close(pt); fb.className = 'fb good'; done(`Yes! ${show(p.a)} ✓ <b>+${pt}</b>`); return; }
+    c.tries++; save(); fb.className = 'fb bad';
+    if (c.tries < 2){ fb.textContent = (M.trapFor(v, p) || 'Not yet. Reread the question. Does your answer fit every part of it?') + ' One more try.'; stage.querySelector('#in').select(); }
+    else { close(0); done(`The answer is <b>${show(p.a)}</b>. Compare your work with this:`); }
+  });
+}
+
+const ASKS = ['How do you know your answer must be right? Convince someone who doesn’t believe you.', 'What mistake might someone make on this one? How would you help them see it?', 'Describe a picture, table or equation that shows why your answer works.', 'Is there a second way to solve it? Describe it.'];
+function explain(stage, x, key){
+  const run = ST.run[key], pts = run.r.reduce((a, b) => a + b.pt, 0);
+  if (pts < 7){ finish(stage, x, key, pts, ''); return; }
+  run.ask = run.ask || M.pick(ASKS); const ok = run.ps.map((p, i) => i).filter(i => run.r[i].pt); let sel = run.sel != null ? run.sel : null;
+  stage.innerHTML = `${dots(run, run.ps.length)}<div class="center"><h3>${pts} of 10 points. Now explain one.</h3></div><p>Choose a puzzle you solved:</p>
+    ${ok.map(i => `<button class="choice ${sel === i ? 'on' : ''}" data-c="${i}">${esc(run.ps[i].q)} <b>${show(run.ps[i].a)}</b></button>`).join('')}
+    <p><label for="why"><b>${esc(run.ask)}</b></label></p><textarea class="ans" id="why" placeholder="Write at least two sentences. Mr. AB will read this.">${esc(run.txt || '')}</textarea>
+    <div class="row"><button class="btn" id="sv">Finish</button></div><div class="fb" id="fb"></div>`;
+  const ta = stage.querySelector('#why'); ta.oninput = () => { run.txt = ta.value; save(); };
+  stage.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { sel = run.sel = +b.dataset.c; save(); stage.querySelectorAll('[data-c]').forEach(o => o.classList.toggle('on', o === b)); });
+  stage.querySelector('#sv').onclick = () => { const t = ta.value.trim().replace(/\s+/g, ' '), fb = stage.querySelector('#fb'), w = t.split(' '); fb.className = 'fb bad';
+    if (sel == null){ fb.textContent = 'Choose which puzzle you’re explaining.'; return; }
+    if (w.length < 15 || new Set(w.map(y => y.toLowerCase())).size < 9){ fb.textContent = 'Tell a little more. Use at least 15 words so a classmate could follow you.'; return; }
+    finish(stage, x, key, pts, `${run.ask} [${short(run.ps[sel].q)}] ${t.slice(0, 900)}`); };
+}
+function finish(stage, x, key, pts, why){
+  const run = ST.run[key], pass = pts >= 7, st = pts === 10 ? 3 : pts >= 8 ? 2 : 1, first = !ST.l2.includes(x.id);
+  const missed = run.ps.map((p, i) => run.r[i].pt < 2 ? `${short(p.q)} → ${run.r[i].v.join(', then ')}${run.r[i].h ? ' (hint)' : ''} (key ${p.a})` : '').filter(Boolean).join('; ');
+  award(x, pass, st, first);
+  send({event: 'master', level: 'Level 2', pattern: `${x.id} ${x.name}`, score: `${pts}/10`, missed, details: `${pass ? 'earned' : 'not yet'}${first ? '' : ' (replay)'}, ${mins(run.t)}${why ? ' | EXPLAIN: ' + why : ''}`});
+  stage.innerHTML = `<div class="center"><div class="emo pop">${pass ? '🏅' : '💪'}</div><h3>${pass ? `${starRow(st)} ${pts} of 10` : `${pts} of 10 points`}</h3><p>${pass ? `You earned <b>${esc(x.name)}</b>. Mr. AB will see your explanation.` : first ? 'These are hard, and you need 7 points. Think about the solutions you just read. New numbers will be ready tomorrow.' : 'Keep at it. Your badge is safe.'}</p><div class="row"><button class="btn" id="h">Back to my missions</button></div></div>`;
+  stage.querySelector('#h').onclick = home;
+}
+function award(x, pass, st, first){
+  delete ST.run[x.id];
+  if (pass){ if (first){ ST.l2.push(x.id); countBadge('b'); } const had = first ? 0 : (ST.l2s[x.id] || 1); if (st > had){ ST.stars += st - had; ST.l2s[x.id] = st; } }
+  else if (first) ST.wait[x.id] = dayNo();
+  save();
+}
+
+// One try per problem, used by mixed bosses and comeback checks.
+function oneTry(stage, p, label, head, cb){
+  stage.innerHTML = `${head}<p class="count">${label}</p>${figure(p)}${promptHTML(p)}${answerBox(p)}${p.kind === 'pick' ? '' : '<div class="row"><button class="btn" id="ck">Lock it in</button></div>'}<div class="fb" id="fb"></div>`;
+  let used = false;
+  wireAnswer(stage, p, (v, el) => { if (used) return; used = true; const ok = M.same(v, p.a, p), fb = stage.querySelector('#fb'); cb.mark(v, ok);
+    stage.querySelectorAll('.opt,#in,#ck').forEach(e => e.disabled = true); if (p.kind === 'pick') el.classList.add(ok ? 'right' : 'wrong'); fb.className = 'fb ' + (ok ? 'good' : 'bad');
+    if (ok){ fb.textContent = 'Yes! ✓'; setTimeout(cb.next, 900); }
+    else { fb.innerHTML = `The answer is <b>${show(p.a)}</b>.<div class="how">${esc(M.trapFor(v, p))} ${show(p.how)}</div><div class="row"><button class="btn" id="nx">Next →</button></div>`; stage.querySelector('#nx').onclick = cb.next; } });
+}
+function bossRun(stage, x, key){
+  const run = ST.run[key], N = run.ps.length; run.i = run.r.length;
+  if (run.i >= N){ const sc = run.r.filter(r => r.pt).length, pass = sc >= 7, first = !ST.l2.includes(x.id);
+    const missed = run.ps.map((p, i) => run.r[i].pt ? '' : `[${(M.BY_ID[p.skill] || X.BY[p.skill]).name}] ${short(p.q)} → ${run.r[i].v} (key ${p.a})`).filter(Boolean).join('; ');
+    award(x, pass, sc === 8 ? 3 : 2, first);
+    send({event: 'mixed', level: 'Level 2', pattern: `${x.id} ${x.name}`, score: `${sc}/${N}`, missed, details: `${pass ? 'earned' : 'not yet'}${first ? '' : ' (replay)'}, ${mins(run.t)}`});
+    stage.innerHTML = `<div class="center"><div class="emo pop">${pass ? '🏆' : x.emoji}</div><h3>${pass ? `You beat ${esc(x.name)}! ${sc} of ${N}` : `${sc} of ${N}. ${esc(x.name)} wins today.`}</h3><p>${pass ? 'You picked the right math without being told which kind.' : first ? 'You need 7. Come back tomorrow for a rematch with new problems.' : 'Your badge is safe.'}</p><div class="row"><button class="btn" id="h">Back to my missions</button></div></div>`;
+    stage.querySelector('#h').onclick = home; return; }
+  oneTry(stage, run.ps[run.i], `Problem ${run.i + 1} of ${N}`, dots({i: run.i, r: run.r.map(r => ({pt: r.pt ? 2 : 0}))}, N), {mark: (v, ok) => { run.r.push({pt: ok ? 1 : 0, v}); save(); }, next: () => bossRun(stage, x, key)});
+}
+function comeback(){
+  let run = ST.run.cb; if (!run){ const ids = dueList().slice(0, 4); run = ST.run.cb = {ids, ps: M.shuffle(ids.concat(ids)).map(id => M.make(id)), r: [], t: Date.now()}; save(); }
+  const stage = shell({emoji: '🪃', name: 'Comeback check'}, 'Skills you already earned, mixed up.'), N = run.ps.length;
+  const go = () => { const i = run.r.length; if (i < N){ oneTry(stage, run.ps[i], `Problem ${i + 1} of ${N}`, '', {mark: (v, ok) => { run.r.push({ok, v}); save(); }, next: go}); return; }
+    const out = run.ids.map(id => { const mine = run.ps.map((p, j) => [p, run.r[j]]).filter(([p]) => p.skill === id), sc = mine.filter(([, r]) => r.ok).length, ok = sc === 2, k = M.BY_ID[id], c = ST.cb[id] || {n: 0};
+      ST.cb[id] = ok ? {n: c.n + 1, due: dayNo() + 10} : {n: 0, due: dayNo() + 2};
+      send({event: 'comeback', level: 'Grade ' + k.g, pattern: `${id} ${k.name}`, score: `${sc}/2`, missed: mine.filter(([, r]) => !r.ok).map(([p, r]) => `${short(p.q)} → ${r.v} (key ${p.a})`).join('; '), details: ok ? (c.n + 1 >= 2 ? 'locked in' : 'still knows it') : 'needs a tune-up'});
+      return [k, ok, ST.cb[id].n]; });
+    delete ST.run.cb; ST.cbd = dayNo(); save(); const miss = out.filter(o => !o[1]);
+    stage.innerHTML = `<div class="center"><div class="emo pop">🪃</div><h3>Comeback check done</h3></div>${out.map(([k, ok, n]) => `<div class="tip"><b>${k.emoji} ${esc(k.name)}:</b> ${ok ? (n >= 2 ? 'locked in 🔒' : 'you still know it ✓') : 'needs a tune-up. It comes back in 2 days.'}</div>`).join('')}
+      <div class="row">${miss.length ? `<button class="btn" id="tu">Tune up ${esc(miss[0][0].name)}</button>` : ''}<button class="btn ${miss.length ? 'ghost' : ''}" id="h">Back to my missions</button></div>`;
+    stage.querySelector('#h').onclick = home; if (miss.length) stage.querySelector('#tu').onclick = () => mission(miss[0][0].id, 0, true); };
+  go();
+}
+
 
 function grownups(){
   const el = app.querySelector('#grown'), working = queue().slice(0, 3).map(([id]) => M.BY_ID[id]);
   el.innerHTML = `<h3>${esc(ME.n)} has mastered ${masteredPlan().length} of ${PLAN.length} missions</h3>
-    <p>Each mission teaches one skill (Learn), warms up with a quick game, practices with hints, then ends with a 5-question boss round. Getting 4 of 5 right earns the badge. A good homework session is one mission, about 15–20 minutes, with scratch paper nearby.</p>
-    ${working.length ? `<p><b>Working on now:</b></p>${working.map(k => `<div class="tip"><b>${k.emoji} ${esc(k.name)}.</b> ${esc(k.home)}</div>`).join('')}` : '<p><b>Every mission is complete!</b></p>'}
+    <p>Each mission teaches one skill (Learn), warms up with a quick game, practices with hints, then ends with a 5-question boss round. Getting 4 of 5 right earns the badge. Students who already know a skill can test out with 5 of 5. Earned badges come back later for a quick check. After every mission is done, Level 2 opens with harder puzzles that are meant to take time and may not be solved on the first try. A good homework session is one mission, about 15–20 minutes, with scratch paper nearby.</p>
+    ${working.length ? `<p><b>Working on now:</b></p>${working.map(k => `<div class="tip"><b>${k.emoji} ${esc(k.name)}.</b> ${esc(k.home)}</div>`).join('')}` : '<p><b>Every Level 1 mission is complete.</b> Level 2 is about thinking, not speed. To help without giving the answer, try: “What do you know? What could you draw? What would happen with smaller numbers?”</p>'}
     <p><b>Save code:</b> <span class="code">${codeNow()}</span><br><span class="muted">Progress is saved on this device. To continue on a different device, open this same link there and enter the code.</span></p>
     <p class="muted">Using a different code? <button class="linkbtn" id="have2">Enter a save code</button></p><div id="restore2"></div>`;
   el.querySelector('#have2').onclick = () => restoreBox(el.querySelector('#restore2'));
@@ -1060,13 +1448,16 @@ function mission(id, step, replay){
   app.querySelector('.back').onclick = home;
   app.querySelectorAll('[data-s]').forEach(b => b.onclick = () => mission(id, +b.dataset.s, replay));
   const stage = app.querySelector('#stage');
-  const next = (star) => { if (star && !replay){ ST.stars++; save(); }
-    stage.innerHTML = `<div class="center"><div class="emo pop">${star?'⭐':'👍'}</div><h3>${star?'You earned a star!':'Nice work!'}</h3><div class="row"><button class="btn" id="nx">Next: ${esc(names[step+1])} →</button></div></div>`;
+  if (!replay && full1() && !isM(id)){ home(); return; }
+  const next = (star) => {
+    if (!replay && step === 2){ ST.pr[id] = 1; save(); }
+    if (star && !replay){ const bits = ST.sb || (ST.sb = {}), b = (bits[id] || 0); if (!(b & step)){ bits[id] = b | step; giveStars(id, 1); } }
+    stage.innerHTML = `<div class="center"><div class="emo pop">${star?'⭐':'👍'}</div><h3>${star?'You earned a star!':'Nice work!'}</h3>${star === false && step ? '<p class="muted">Get 5 of 6 right on the first try to earn the star.</p>' : ''}<div class="row"><button class="btn" id="nx">Next: ${esc(names[step+1])} →</button></div></div>`;
     stage.querySelector('#nx').onclick = () => mission(id, step+1, replay); };
   markDay(); window.scrollTo(0, 0);
   if (step === 0) learn(stage, k, () => next(false));
-  else if (step === 1) game(stage, k, () => next(true));
-  else if (step === 2) practice(stage, k, () => next(true));
+  else if (step === 1) game(stage, k, n => next(n >= 5));
+  else if (step === 2) practice(stage, k, n => next(n >= 5));
   else boss(stage, k, replay);
 }
 
@@ -1083,14 +1474,14 @@ function promptHTML(p){ return `<div class="prompt ${p.q.length > 70 ? 'long' : 
 
 // Warm-up: 6 quick multiple-choice questions; the wrong options are the common mistakes.
 function game(stage, k, done){
-  let i = 0, combo = 0;
+  let i = 0, combo = 0, clean = 0;
   const draw = () => { const p = M.make(k.id), opts = M.choices(p);
     stage.innerHTML = `<p class="count">${i+1} of 6 · Pick the right answer</p><div class="combo">${combo >= 2 ? '🔥 ' + combo + ' in a row!' : ''}</div>${figure(p)}${promptHTML(p)}
       <div class="opts">${opts.map(o => `<button class="opt" data-o="${esc(o)}">${show(o)}</button>`).join('')}</div><div class="fb" id="fb"></div>`;
     let missed = false;
     stage.querySelectorAll('.opt').forEach(b => b.onclick = () => { const fb = stage.querySelector('#fb');
-      if (M.same(b.dataset.o, p.a, p) || b.dataset.o === p.a){ b.classList.add('right'); if (!missed) combo++; fb.className = 'fb good'; fb.innerHTML = 'Yes! ✓';
-        stage.querySelectorAll('.opt').forEach(x => x.disabled = true); setTimeout(() => { i++; i < 6 ? draw() : done(); }, 900); }
+      if (M.same(b.dataset.o, p.a, p) || b.dataset.o === p.a){ b.classList.add('right'); if (!missed){ combo++; clean++; } fb.className = 'fb good'; fb.innerHTML = 'Yes! ✓';
+        stage.querySelectorAll('.opt').forEach(x => x.disabled = true); setTimeout(() => { i++; i < 6 ? draw() : done(clean); }, 900); }
       else { missed = true; combo = 0; b.classList.add('wrong'); b.disabled = true; fb.className = 'fb bad'; fb.textContent = M.trapFor(b.dataset.o, p) || 'Not that one. Try again!'; } });
   };
   draw();
@@ -1113,28 +1504,29 @@ function wireAnswer(stage, p, onAnswer){
 
 // Practice: 6 problems with a hint after a first miss and a worked solution after a second.
 function practice(stage, k, done){
-  let i = 0;
+  let i = 0, clean = 0;
   const draw = () => { const p = M.make(k.id); let tries = 0;
     stage.innerHTML = `<p class="count">Problem ${i+1} of 6</p><div class="paper">✏️ Use scratch paper. Working it out on paper is smart, not slow.</div>${figure(p)}${promptHTML(p)}${answerBox(p)}
       ${p.kind === 'pick' ? '' : '<div class="row"><button class="btn" id="ck">Check</button></div>'}<div class="fb" id="fb"></div>`;
     wireAnswer(stage, p, (v, el) => { const fb = stage.querySelector('#fb');
-      if (M.same(v, p.a, p)){ if (p.kind === 'pick') el.classList.add('right'); else el.disabled = true; fb.className = 'fb good'; fb.innerHTML = `Yes! ${show(p.a)} ✓`;
-        stage.querySelectorAll('.opt').forEach(x => x.disabled = true); setTimeout(() => { i++; i < 6 ? draw() : done(); }, 1000); return; }
+      if (M.same(v, p.a, p)){ if (!tries) clean++; if (p.kind === 'pick') el.classList.add('right'); else el.disabled = true; fb.className = 'fb good'; fb.innerHTML = `Yes! ${show(p.a)} ✓`;
+        stage.querySelectorAll('.opt').forEach(x => x.disabled = true); setTimeout(() => { i++; i < 6 ? draw() : done(clean); }, 1000); return; }
       tries++; fb.className = 'fb bad';
       if (p.kind === 'pick'){ el.classList.add('wrong'); el.disabled = true; }
       if (tries < 2){ fb.innerHTML = esc(M.trapFor(v, p) || 'Not quite.') + `<div class="how">💡 Hint: ${esc(p.hint)}</div>`; if (el.select) el.select(); }
       else { stage.querySelectorAll('.opt,#in,#ck').forEach(x => x.disabled = true);
         fb.innerHTML = `The answer is <b>${show(p.a)}</b>.<div class="how">${esc(p.how)}</div><div class="row"><button class="btn" id="nx">Next problem →</button></div>`;
-        stage.querySelector('#nx').onclick = () => { i++; i < 6 ? draw() : done(); }; }
+        stage.querySelector('#nx').onclick = () => { i++; i < 6 ? draw() : done(clean); }; }
     });
   };
   draw();
 }
 
 function boss(stage, k, replay){
-  const N = 5; let i = 0; const res = [];
-  stage.innerHTML = `<div class="center"><div class="emo">🐉</div><h3>Boss round!</h3><p>${N} problems, no hints. Get ${N-1} right to earn the <b>${esc(k.name)}</b> badge.</p><p class="muted">Grab scratch paper and take your time.</p><div class="row"><button class="btn" id="start">I’m ready</button></div></div>`;
-  stage.querySelector('#start').onclick = () => draw();
+  const N = 5, test = !replay && !ST.pr[k.id], need = test ? N : N - 1, t0 = Date.now(); let i = 0; const res = [];
+  if (test && ST.nt[k.id]){ stage.innerHTML = `<div class="center"><div class="emo">🐉</div><h3>Practice first</h3><p>The boss won the last round. Finish the Practice step, then come back for a rematch.</p><div class="row"><button class="btn" id="pr">Go to Practice</button></div></div>`; stage.querySelector('#pr').onclick = () => mission(k.id, 2, false); return; }
+  stage.innerHTML = `<div class="center"><div class="emo">🐉</div><h3>${test ? 'Test out!' : 'Boss round!'}</h3><p>${N} problems, no hints. Get ${test ? 'all ' + N : need} right to earn the <b>${esc(k.name)}</b> badge.</p>${test ? '<p class="muted">Do Practice first and you only need 4. You get one try at testing out.</p>' : ''}<p class="muted">Grab scratch paper and take your time.</p><div class="row"><button class="btn" id="start">I’m ready</button></div></div>`;
+  stage.querySelector('#start').onclick = () => { if (!replay){ if (test) ST.nt[k.id] = 1; else ST.pr[k.id] = 0, ST.nt[k.id] = 1; save(); } draw(); };
   const draw = () => { const p = M.make(k.id);
     stage.innerHTML = `<p class="count">Boss problem ${i+1} of ${N}</p>${figure(p)}${promptHTML(p)}${answerBox(p)}
       ${p.kind === 'pick' ? '' : '<div class="row"><button class="btn" id="ck">Lock it in</button></div>'}<div class="fb" id="fb"></div>`;
@@ -1147,18 +1539,18 @@ function boss(stage, k, replay){
   };
   const nextQ = () => { i++; i < N ? draw() : result(); };
   const result = () => {
-    const score = res.filter(r => r.ok).length, pass = score >= N - 1;
+    const score = res.filter(r => r.ok).length, pass = score >= need;
     const missed = res.filter(r => !r.ok).map(r => `${r.p.q.length > 40 ? r.p.q.slice(0, 40) + '…' : r.p.q} → ${r.v} (key ${r.p.a})`).join('; ');
     if (!replay){
-      if (pass){ if (!ST.m.includes(k.i)) ST.m.push(k.i); ST.rt = ST.rt.filter(x => x !== k.id); ST.stars++; }
+      if (pass){ if (!ST.m.includes(k.i)){ ST.m.push(k.i); countBadge('a'); ST.cb[k.id] = {due: dayNo() + 3, n: 0}; } ST.rt = ST.rt.filter(x => x !== k.id); giveStars(k.id, test ? 3 : 1); }
       else if (!ST.rt.includes(k.id)) ST.rt.push(k.id);
       save();
-      send({event:'mission', level: 'Grade ' + k.g, pattern:`${k.id} ${k.name}`, score:`${score}/${N}`, missed, details: pass ? 'mastered' : 'try again later'});
+      send({event:'mission', level: 'Grade ' + k.g, pattern:`${k.id} ${k.name}`, score:`${score}/${N}`, missed, details: (pass ? 'mastered' : 'try again later') + (test ? ' (test-out)' : '') + ', ' + mins(t0)});
     }
     const left = queue().length;
     stage.innerHTML = `<div class="center"><div class="emo pop">${pass ? (left ? '🏅' : '🏆') : '💪'}</div>
       <h3>${pass ? `Boss defeated! ${score} of ${N}` : `${score} of ${N}. So close!`}</h3>
-      <p>${replay ? 'Nice practice!' : pass ? `You earned the <b>${esc(k.name)}</b> badge.${left ? '' : '<br><b>You finished every mission!</b>'}` : 'This mission will come back later with new problems. You’ve got this!'}</p>
+      <p>${replay ? 'Nice practice!' : pass ? `You earned the <b>${esc(k.name)}</b> badge.${left ? '' : '<br><b>You finished every mission. Level 2 is open!</b>'}` : 'Do the Practice step, then come back for a rematch with new problems.'}</p>
       <div class="row"><button class="btn" id="h">Back to my missions</button></div></div>`;
     stage.querySelector('#h').onclick = home;
   };
