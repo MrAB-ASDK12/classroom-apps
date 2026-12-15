@@ -86,6 +86,18 @@ input.spell:focus{outline:none;border-color:var(--accent)}
 footer{margin-top:40px;color:var(--muted);font-size:.85rem;text-align:center}
 @keyframes pop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.1)}100%{transform:scale(1);opacity:1}}
 .pop{animation:pop .5s ease-out}
+.mcard.deep{border-color:#cfc6f5;background:#fbfaff}.mcard.deep .tag{color:#6d4fd6}.mcard.boss{border-color:#1f2433;background:#1f2433;color:#fff}.mcard.boss .tag{color:#f5c84b}.mcard.boss .sub{color:#d5d9e4}
+.mcard[disabled]{opacity:.65;cursor:default;transform:none;border-style:dashed}
+.mcard.big{font-size:1rem;font-weight:400;letter-spacing:normal;text-align:left;margin:0}.mcard.big h3{font-weight:700}
+.prompt.long{font-size:1.25rem;max-width:660px;margin-left:auto;margin-right:auto}
+.how{background:var(--accent-soft);border-radius:14px;padding:10px 14px;margin:10px auto 0;max-width:640px;text-align:center;font-weight:400;color:var(--ink)}
+.hint{background:#fff8df;border-radius:14px;padding:10px 16px;margin:12px auto;max-width:640px}
+.dots{display:flex;gap:8px;justify-content:center;margin:0 0 12px}.dots i{width:34px;height:10px;border-radius:9px;background:var(--line)}.dots i.p2{background:var(--good)}.dots i.p1{background:var(--gold)}.dots i.p0{background:#e3a184}.dots i.cur{outline:3px solid var(--accent)}
+.choice{display:block;width:100%;max-width:660px;text-align:left;border:2px solid var(--line);border-radius:14px;background:#fff;padding:10px 14px;margin:8px auto;font-size:1.05rem}.choice.on{border-color:var(--accent);background:var(--accent-soft)}.choice.no{border-color:var(--bad);background:var(--badbg)}.choice:disabled{cursor:default;color:inherit}
+textarea.ans{font:inherit;width:100%;min-height:130px;border:3px solid var(--line);border-radius:16px;padding:12px 14px}textarea.ans:focus{outline:none;border-color:var(--accent)}
+.passage{font-size:1.4rem;line-height:2.3;text-align:center;max-width:680px;margin:6px auto 14px}.tok{background:none;border:none;border-bottom:2px dashed var(--line);padding:2px 3px;border-radius:6px 6px 0 0}.tok:hover{background:var(--accent-soft)}.tok:disabled{cursor:default;border-color:transparent;color:inherit}.passage input{font:inherit;text-align:center;border:3px solid var(--accent);border-radius:10px;padding:2px 4px;background:#fff;max-width:100%}
+.step[disabled]{opacity:.55;cursor:default}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 @media (max-width:640px){.hero h1{font-size:1.75rem}.big{font-size:1.8rem}.cols{grid-template-columns:1fr 1fr!important}}
 </style>
 </head>
@@ -480,6 +492,315 @@ patterns: [
  home:'Say tricky words the “spelling way” (Wed-NES-day, sal-MON) to remember the silent letters.'},
 ]};
 </script>
+<script>
+// ── Master Missions: deeper spelling puzzles. Each mission has five kinds of puzzle; every round draws fresh ones. ──
+// T(question, answer or [answers], why, hint)                  type the word
+// P(question, [right choice, other, other, other], why, hint)  choose the best reason or word
+// F('text with {wrong>right} words', why, hint)                find and fix the mistakes in real writing
+(function(S){
+'use strict';
+const T = (q, a, how, hint) => ({t: 'type', q, a: [].concat(a), how, hint});
+const P = (q, o, how, hint) => ({t: 'pick', q, o, a: [o[0]], how, hint});
+const F = (s, how, hint) => ({t: 'fix', s, how, hint, a: [s.replace(/\{([^>]+)>([^}]+)\}/g, '$2')]});
+const H = {
+  end: 'Ask three questions: Double it? Drop the e? Change y to i?',
+  base: 'Say both choices aloud. A doubled consonant keeps the vowel short.',
+  real: 'Read it aloud slowly. A mistake can be a real word that just doesn’t fit.',
+  sum: 'Add one part at a time and check the spelling after each step.',
+  rel: 'Say a longer or shorter word from the same family. What do you hear?',
+  root: 'Put the root meanings together. Sometimes an o joins the parts.'
+};
+const MASTER = [
+// ───────────── LEVEL 1 ─────────────
+{id:'M1', n:0, lv:0, needs:['1.7','1.8'], name:'Invented Words', emoji:'🧪', blurb:'Can your spelling rules handle words nobody has ever seen?', fam:[
+ [T('To “glip” is to hop on one foot. Right now she is ___ down the hall. (glip + ing)','glipping','Glip has a short vowel and one consonant at the end, so double it: glipping.',H.end),
+  T('To “frabe” is to paint with your elbows. Yesterday he ___ the fence. (frabe + ed)','frabed','Frabe ends in a silent e. Drop it, then add -ed: frabed.',H.end),
+  T('A “blemmy” is a tiny dragon. I saw one blemmy, then two ___.','blemmies','Consonant + y: change the y to i and add -es: blemmies.',H.end),
+  T('To “skray” is to whisper to a cat. Last night I ___ to mine. (skray + ed)','skrayed','There is a vowel before the y (ay), so the y stays: skrayed. It works like played.','Look at the letter right before the y.'),
+  T('To “plift” is to lift a pancake. He is ___ one now. (plift + ing)','plifting','Plift already ends in two consonants, so nothing doubles: plifting.',H.end),
+  T('A “trosh” is a muddy boot. One trosh, two ___.','troshes','After sh you hear an extra beat, so add -es: troshes.','Say the plural aloud. Do you hear an extra beat?')],
+ [T('Mom was taping the box shut. What is the base word of “taping”?','tape','One p means the a is long: tape. If it were tap, the p would double: tapping.',H.base),
+  T('The gate was barred so no bear could get in. What is the base word of “barred”?','bar','The double r tells you the base word is bar. Bare would give bared.',H.base),
+  T('The bear bared its teeth. What is the base word of “bared”?','bare','One r means a silent e was dropped: bare. Bar would give barred.',H.base),
+  T('The sad puppy was moping by the door. What is the base word of “moping”?','mope','One p means a silent e was dropped: mope. Mop would give mopping.',H.base),
+  T('Dad was planing a board until it was smooth. What is the base word of “planing”?','plane','One n means a silent e was dropped: plane. Plan would give planning.',H.base)],
+ [F('The {babys>babies} were {smileing>smiling} at the puppy while it was running.','Baby → babies (y to i), and smile drops its e: smiling.',H.real),
+  F('We {stoped>stopped} at the store and bought two {boxs>boxes} of muffins.','Stop doubles its p, and box needs -es.',H.real),
+  F('I was {hopeing>hoping} the rain would end, but my friend {cryed>cried} when the game was called off.','Hope drops its e, and cry changes y to i.',H.real),
+  F('The {rabit>rabbit} was {hoping>hopping} over the puddle again and again.','Rabbit needs two b’s after its short a. Hoping is a real word, but it means wishing.',H.real)],
+ [P('Hopping has two p’s. Why does jumping have only one?',['Jump already ends in two consonants, m and p','The u in jump says its own name','You never double a letter before -ing','Jump has a silent e that was dropped'],'We double only when one consonant follows a short vowel. Jump already has two consonants there.','Compare the ends of hop and jump, letter by letter.'),
+  P('Cry becomes cried. Why doesn’t play become “plaied”?',['There is a vowel right before the y','Play is a shorter word than cry','The y in play is silent','Play is an action word'],'The y changes to i only after a consonant. In play, the letter before y is a vowel.','Look at the letter before the y in each word.'),
+  P('A friend says, “Always double the last letter before -ing.” Which word proves that’s wrong?',['raining','swimming','sitting','digging'],'Rain has two vowels before the n, so nothing doubles: raining. One counterexample breaks an “always” rule.','You need a word where the last letter did NOT double.'),
+  P('Cabin has a short a, but only one b. What does that tell you about the rab-bit rule?',['It works for most words, but not every word','It only works for animal words','The a in cabin is really long','Cabin should be spelled with two b’s'],'Spelling rules are patterns, not laws. Cabin and robin are exceptions you have to remember.','Think about how often a rule must work to be useful.')],
+ [T('Build it in steps: sun + y + est','sunniest','Sun doubles: sunny. Then y changes to i: sunniest.',H.sum),
+  T('Build it in steps: mud + y + er','muddier','Mud doubles: muddy. Then y changes to i: muddier.',H.sum),
+  T('Build it in steps: fog + y + est','foggiest','Fog doubles: foggy. Then y changes to i: foggiest.',H.sum),
+  T('Build it in steps: ice + y + er','icier','Ice drops its e: icy. Then y changes to i: icier.',H.sum),
+  T('Build it in steps: noise + y + est','noisiest','Noise drops its e: noisy. Then y changes to i: noisiest.',H.sum)]]},
+
+{id:'M2', n:1, lv:0, needs:['1.3','1.4','1.6'], name:'Sound Engineers', emoji:'🎛️', blurb:'Where a sound sits in a word decides how you spell it.', fam:[
+ [T('A “snu__” is a sticky trap. It rhymes with budge. Spell the whole word.','snudge','Short u, then /j/: use dge. Snudge.','Is the vowel short or long? What guards it?'),
+  T('A new word rhymes with fetch and starts with pl. Use your rules to spell it.','pletch','Short e, then /ch/: use tch. Pletch.','Is the vowel short or long? What guards it?'),
+  T('A new word rhymes with coach and starts with dr. Use your rules to spell it.','droach','Long o in the middle is usually oa, and a vowel team takes plain ch: droach.','Long vowels don’t need a guard letter.'),
+  T('A new word rhymes with coin and starts with gl. Use your rules to spell it.','gloin','In the middle of a word, /oy/ is spelled oi: gloin.','Is the /oy/ sound in the middle or at the end?'),
+  T('A new word rhymes with boy and starts with spl. Use your rules to spell it.','sploy','At the end of a word, /oy/ is spelled oy: sploy.','Is the /oy/ sound in the middle or at the end?')],
+ [F('The {coatch>coach} sewed a {pach>patch} on the torn glove.','Long o (oa) takes ch. Short a takes tch.',H.real),
+  F('A big gray {clowd>cloud} floated over the {toun>town} all day.','Cloud uses ou in the middle. Town uses ow before n.',H.real),
+  F('The {boi>boy} found a shiny {coyn>coin} in the road.','oy goes at the end (boy), oi in the middle (coin).',H.real),
+  F('They built a {brige>bridge} over the {dich>ditch}.','Both vowels are short, so both need the longer ending: dge and tch.',H.real)],
+ [P('Which word breaks the rule “after a short vowel, spell /ch/ with tch”?',['much','catch','ditch','stretch'],'Much has a short u but no t. Such, rich and which break the rule too.','Say each vowel. Find a short one with no guard letter.'),
+  P('Badge ends in dge, but page ends in ge. Why?',['The a in badge is short, and the a in page is long','Badge is something you wear','Page starts with a p','Badge has more sounds at the start'],'The d guards the short vowel in badge. The long a in page doesn’t need a guard.','Say the two words slowly and listen to the a.'),
+  P('Someone spells a new word “baj.” Why does that look wrong?',['English words almost never end in j, so use dge or ge','Words can’t start with b and end with j','The letter a can’t come before j','Every word needs at least four letters'],'At the end of a word, /j/ is spelled dge or ge: badge, cage.','Try to think of any word that ends in the letter j.'),
+  P('Usually ow goes at the end and ou in the middle. Which word uses ow in the middle because an l comes next?',['growl','shout','slow','cloud'],'The /ow/ sound is often spelled ow before l, n or d: growl, town, crowd.','Find the /ow/ sound followed by l.')],
+ [T('It rhymes with hedge. It’s a thin shelf on the side of a cliff.','ledge','Short e, then /j/: ledge.','Short vowel + /j/ needs a guard.'),
+  T('It rhymes with boat. It’s the water around a castle.','moat','Long o in the middle: oa. Moat.','How do you usually spell long o in the middle of a word?'),
+  T('It sounds exactly like flower, but you bake bread with it.','flour','Flower is the plant. Flour, with ou, goes in bread.','Swap the team that makes the /ow/ sound.'),
+  T('It rhymes with crouch. A kangaroo carries her baby in it.','pouch','The /ow/ sound in the middle is ou, and then plain ch: pouch.','The /ow/ sound is in the middle.'),
+  T('It rhymes with stretch. It means to draw something quickly.','sketch','Short e, then /ch/: tch. Sketch.','Is the vowel short? What guards it?')],
+ [T('Say “back.” Change its short a to a long a and keep the other sounds. Spell the new word.','bake','ck only follows a short vowel. With a long a, you need k and a silent e: bake.','ck can’t stay. Why not?'),
+  T('Say “lick.” Change its short i to a long i and keep the other sounds. Spell the new word.','like','ck only follows a short vowel. With a long i: like.','ck can’t stay. Why not?'),
+  T('Say “smock.” Change its short o to a long o and keep the other sounds. Spell the new word.','smoke','ck only follows a short vowel. With a long o: smoke.','ck can’t stay. Why not?'),
+  T('Say “duck.” Change its short u to a long u and keep the other sounds. Spell the new word.','duke','ck only follows a short vowel. With a long u: duke.','ck can’t stay. Why not?'),
+  T('Say “rack.” Change its short a to a long a and keep the other sounds. Spell the new word.','rake','ck only follows a short vowel. With a long a: rake.','ck can’t stay. Why not?')]]},
+
+{id:'M3', n:2, lv:0, needs:['1.7','1.10'], name:'Word Architects', emoji:'🏛️', blurb:'Build tall words from small parts, and take them apart again.', fam:[
+ [T('Build it: un + luck + y + ly','unluckily','Unlucky, then the y changes to i before -ly: unluckily.',H.sum),
+  T('Build it: un + happy + ness','unhappiness','The y changes to i before -ness: unhappiness.',H.sum),
+  T('Build it: care + less + ness','carelessness','Keep every letter of every part: care, less, ness. That makes carelessness.',H.sum),
+  T('Build it: re + write + ing','rewriting','Re- just sticks on. Write drops its e before -ing: rewriting.',H.sum),
+  T('Build it: un + help + ful + ly','unhelpfully','-ful has one l, then -ly adds another: unhelpfully.',H.sum)],
+ [T('Start with hope. Make one word that means “in a way that has no hope.”','hopelessly','hope + less + ly = hopelessly. The e stays because less starts with a consonant.','You need two suffixes.'),
+  T('Start with lonely. Make one word that means “the feeling of being lonely.”','loneliness','lonely + ness: change y to i. Loneliness.','Which suffix turns a describing word into a thing?'),
+  T('Start with beauty. Make one word that means “full of beauty.”','beautiful','beauty + ful: change y to i, and use just one l at the end. Beautiful.','What happens to y before a suffix?'),
+  T('Start with kind. Make one word that means “in a way that is not kind.”','unkindly','un + kind + ly = unkindly.','You need one prefix and one suffix.'),
+  T('Start with forgive. Make one word that means “the act of forgiving.”','forgiveness','forgive + ness: keep the e, because ness starts with a consonant.','Does the e stay or go before a consonant?')],
+ [P('In which word is un- a real prefix that means “not”?',['unfair','uncle','under','unit'],'Take un- off and a real word must be left that still makes sense: fair.','Cover up the un. What’s left?'),
+  P('In which word is re- a real prefix that means “again”?',['refill','ready','reason','red'],'Refill means fill again. The others don’t mean “do something again.”','Cover up the re. What’s left?'),
+  P('In which word does -er mean “a person who does this”?',['painter','butter','winter','corner'],'A painter is a person who paints. Nobody “butts” to make butter or “corns” to make a corner.','Cover up the er. Is a job left?'),
+  P('In which word is pre- a real prefix that means “before”?',['preschool','pretty','press','prey'],'Preschool comes before school.','Cover up the pre. What’s left?')],
+ [F('She was {hopefull>hopeful} that her {hapiness>happiness} would last.','-ful has only one l. Happy keeps both p’s: happiness.',H.real),
+  F('It was {carless>careless} to leave the {usefull>useful} tools in the rain.','Carless is a real word, but it means having no car! Careless keeps the e. And -ful has one l.',H.real),
+  F('He {safley>safely} crossed the road and {quietley>quietly} went inside.','safe + ly keeps its letters in order. Quiet + ly has no extra e.',H.real),
+  F('The {unkinde>unkind} words made her feel {lonley>lonely}.','un + kind has no e. Lone + ly keeps the e before the l.',H.real)],
+ [T('If “dax” means to fold something, what one word means “to fold it again”?','redax','re- means again: redax. It works even when the base word is invented.','Which prefix means again?'),
+  T('If a “wug” is a bug, what one word means “without any wugs”?','wugless','-less means without: wugless. It starts with a consonant, so nothing doubles.','Which suffix means without?'),
+  T('If “plony” means sticky, what one word means “the most plony of all”?','ploniest','y changes to i before -est: ploniest.','Sticky, stickier, …?'),
+  T('If “sprade” means to dance badly, what do you call a person who sprades?','sprader','-er means a person who does it. Drop the silent e: sprader.','Think: bake, baker.'),
+  T('If “fleem” means clean, what one word means “not fleem”?','unfleem','un- means not: unfleem.','Which prefix means not?')]]},
+
+// ───────────── LEVEL 2 ─────────────
+{id:'M4', n:3, lv:1, needs:['2.2','2.3'], name:'Ending Experts', emoji:'🧲', blurb:'The base word always knows how its ending is spelled.', fam:[
+ [T('Turn the verb collide into a noun: The two bikes had a ___.','collision','Verbs ending in -de usually take -sion: collide → collision.','Think: decide → decision.'),
+  T('Turn the verb admit into a noun: The zoo charges for ___.','admission','Verbs ending in -mit change to -mission: admit → admission.','Think: permit → permission.'),
+  T('Turn the verb invade into a noun: The ants planned an ___.','invasion','Verbs ending in -de usually take -sion: invade → invasion.','Think: explode → explosion.'),
+  T('Turn the verb discuss into a noun: Our class had a long ___.','discussion','Discuss already ends in ss, so just add -ion: discussion.','Keep all of the verb.'),
+  T('Turn the verb subtract into a noun: I checked my ___.','subtraction','Subtract ends in t, so add -ion: subtraction.','Keep all of the verb.')],
+ [T('Someone who works with optics (lenses and glasses) is an ___.','optician','The c in optic stays: optician.','Think: music → musician.'),
+  T('Someone who treats patients in a clinic is a ___.','clinician','The c in clinic stays: clinician.','Think: music → musician.'),
+  T('A pediatric doctor takes care of children. Another name for this doctor is a ___.','pediatrician','The c in pediatric stays: pediatrician.','Think: electric → electrician.'),
+  T('Someone who is an expert in logic is a ___.','logician','The c in logic stays: logician.','Think: magic → magician.')],
+ [T('Which verb is hiding inside conclusion?','conclude','Conclude → conclusion. The d turned into s.','The verb ends in -de.'),
+  T('Which verb is hiding inside expansion?','expand','Expand → expansion. The d turned into s.','The verb ends in d.'),
+  T('Which verb is hiding inside permission?','permit','Permit → permission. The t turned into ss.','The verb ends in t.'),
+  T('Which verb is hiding inside division?','divide','Divide → division. The d turned into s.','The verb ends in -de.'),
+  T('Which verb is hiding inside competition?','compete','Compete → competition. The long e in compete gets mumbled in competition.','The verb ends in a silent e.')],
+ [P('Electrician sounds like it has “sh” in it. Why is it spelled with a c?',['The c was already there in electric','The letters sh are never used in long words','It rhymes with fashion','Every job word has a c'],'Electric + ian. The spelling keeps the family together even when the sound changes.','What smaller word is inside?'),
+  P('“Verbs that end in t make nouns with -tion.” Which pair proves the rule isn’t perfect?',['permit → permission','invent → invention','act → action','direct → direction'],'Permit ends in t, but its noun is permission. Verbs that end in -mit are a special group.','Find a noun that doesn’t end in -tion.'),
+  P('Which verb would make a noun with -sion?',['extend','protect','collect','invent'],'Extend ends in d, like explode and decide: extension.','Which one ends like decide or explode?'),
+  P('A new verb, “to glode,” works just like explode. What is its noun?',['glosion','glotion','glocian','glodetion'],'Explode → explosion, so glode → glosion.','Say: explode, explosion. Now glode…')],
+ [F('The {musition>musician} played at the big {celebrasion>celebration}.','Music → musician. Celebrate ends in t + e, so celebration.',H.real),
+  F('The {electrition>electrician} made a quick {decission>decision} about the wires.','Electric → electrician. Decide → decision, with one s.',H.real),
+  F('My favorite {televison>television} show had an {explotion>explosion} in it.','Tele + vision. Explode → explosion.',H.real),
+  F('Pay {attension>attention} to the {direcsions>directions} on the box.','Attend is a surprise: its noun uses t, attention. Direct → directions.',H.real)]]},
+
+{id:'M5', n:4, lv:1, needs:['2.1','2.8'], name:'Meaning Detectives', emoji:'🔎', blurb:'Same sound, different word. Meaning is the only witness.', fam:[
+ [T('The g in sign is silent. You can hear it in a relative: a light or sound that gives a message. What’s the relative?','signal','Sign → signal. The silent g keeps the family together.',H.rel),
+  T('The b in crumb is silent. You can hear it in a relative that means “to break into tiny pieces.” What’s the relative?','crumble','Crumb → crumble. The silent b keeps the family together.',H.rel),
+  T('The t in soften is silent. You can hear it in a shorter relative. What’s the relative?','soft','Soft → soften. The t stays so you can see the base word.',H.rel),
+  T('The w in two is silent. You can hear it in a relative: the number of eggs in a dozen. What’s the relative?','twelve','Two, twelve, twenty, twice and twin are all one family.',H.rel),
+  T('The t in moisten is silent. You can hear it in a shorter relative that means “a little wet.” What’s the relative?','moist','Moist → moisten. The t stays so you can see the base word.',H.rel)],
+ [F('{Their>They’re} going to bring {there>their} sleds.','They are going = they’re. The sleds belong to them = their.','Every word is a real word, but two are the wrong ones. Test each: can you say “they are”?'),
+  F('I can {here>hear} the dog, but I don’t {no>know} where he is.','You hear with your ear. Know has a silent k.','Every word is a real word, but two are the wrong ones.'),
+  F('{Your>You’re} going to love this {peace>piece} of pie.','You are going = you’re. A piece of pie has pie in it.','Every word is a real word, but two are the wrong ones.'),
+  F('The {hole>whole} class went {two>to} the museum.','Whole means all of it. To means toward.','Every word is a real word, but two are the wrong ones.'),
+  F('She will {right>write} a story about a brave {night>knight}.','You write with a pencil. A knight wears armor.','Every word is a real word, but two are the wrong ones.')],
+ [T('Two words sound the same. One is what a dog wags. Spell the other one: a story.','tale','A tail wags. A tale is a story.','Same sound, different way to make the long a.'),
+  T('Two words sound the same. One means to stay until later. Spell the other one: how heavy something is.','weight','You wait in line. Your weight is how heavy you are.','Think of weigh.'),
+  T('Two words sound the same. One is a street. Spell the other one: what you did on your bike yesterday.','rode','A road is a street. Rode is the past of ride.','What does ride turn into?'),
+  T('Two words sound the same. One means “just and even.” Spell the other one: the money you pay to ride a bus.','fare','Fair means even. A fare is what you pay.','Use a silent e.'),
+  T('Two words sound the same. One means something hurts. Spell the other one: the glass in a window.','pane','Pain hurts. A pane is glass.','Use a silent e.')],
+ [P('What is the best reason that two has a w?',['It’s related to twin, twice and twelve','It used to rhyme with how','The w makes the o long','Number words all have a silent letter'],'In twin, twice and twelve you can hear the w. The spelling shows they’re a family.','Think of other words about “2.”'),
+  P('In they’re, what is the apostrophe standing in for?',['the a in are','the i in their','nothing, it shows they own something','the letters wi in will'],'They are → they’re. The apostrophe marks the missing a.','Say the long way first.'),
+  P('Which sentence is correct?',['The dog wagged its tail.','The dog wagged it’s tail.','Its raining again.','The fox lost it’s way.'],'It’s always means “it is” or “it has.” Its, with no apostrophe, shows belonging.','Try saying “it is” in each one.'),
+  P('Why does know start with a k that nobody says?',['People said the k long ago, and the spelling stayed','The k tells you to say the o longer','Someone wanted the word to look important','Without the k the word would be a verb'],'English speakers once said k-now and k-night. The sound faded, but the spelling didn’t.','Spelling is like a fossil.')],
+ [T('A small bearded garden statue. It starts with a silent letter.','gnome','Gnome starts with a silent g, like gnaw.','Think of gnaw.'),
+  T('This person fixes pipes. A silent letter hides in the middle.','plumber','Plumber has a silent b. It comes from plumbum, the Latin word for lead, which pipes were made of.','Think of thumb.'),
+  T('The bump where your finger bends. It starts with a silent letter.','knuckle','Knuckle starts with a silent k, like knee.','Think of knee.'),
+  T('A fold in your shirt that you can iron out. It starts with a silent letter.','wrinkle','Wrinkle starts with a silent w, like wrist.','Think of wrist.'),
+  T('A prickly plant with a purple flower. A silent t hides in the middle.','thistle','Thistle has a silent t, like whistle.','Think of whistle.')]]},
+
+{id:'M6', n:5, lv:1, needs:['2.4','2.9','2.10'], name:'Rule Breakers', emoji:'🚨', blurb:'Test the famous rules. When do they work, and when do they fail?', fam:[
+ [T('Build it: rely + able','reliable','Consonant + y: change y to i. Reliable.',H.sum),
+  T('Build it: notice + able','noticeable','Keep the e! Without it, the c would say /k/: “notikable.”','Would the c still say /s/ if you dropped the e?'),
+  T('Build it: change + able','changeable','Keep the e! Without it, the g would say /g/ as in gap.','Would the g still say /j/ if you dropped the e?'),
+  T('Build it: forget + able','forgettable','Get is the loud part, so the t doubles: forgettable.','Which part of forget is loud?'),
+  T('Build it: believe + able','believable','Drop the silent e: believable.','Does the v need that e?')],
+ [T('One loaf, two ___','loaves','f changes to ves: loaves.','Think: leaf, leaves.'),
+  T('One thief, two ___','thieves','f changes to ves: thieves.','Think: leaf, leaves.'),
+  T('One roof, two ___ (careful!)',['roofs'],'Roof breaks the rule: roofs. Chiefs and cliffs do too.','This one breaks the f → ves rule.'),
+  T('One piano, two ___ (careful!)','pianos','Piano just adds s. Many music words from Italian do: pianos, solos, cellos.','Is it like potato, or is it a rule-breaker?'),
+  T('One ox, two ___','oxen','Oxen is a very old plural, like children.','It ends like children.'),
+  T('One calf, two ___','calves','f changes to ves: calves.','Think: half, halves.')],
+ [P('“i before e, except after c.” Which word breaks the rule?',['science','receive','field','ceiling'],'In science, i comes before e even though it’s right after c.','Look for ie after a c.'),
+  P('“…or when it says /ay/, as in neighbor.” Which word does this part of the rule explain?',['sleigh','weird','chief','ceiling'],'The ei in sleigh says /ay/.','Say each word. Where do you hear /ay/?'),
+  P('Why does noticeable keep the e from notice?',['The e keeps the c saying /s/','The e makes the i long','You never drop an e before -able','It shows the word is an adjective'],'c says /s/ before e, but /k/ before a. The e is there to protect the sound.','What would “noticable” sound like?'),
+  P('“If you see a whole word in front, use -able.” Which word breaks that rule?',['flexible','washable','enjoyable','breakable'],'Flex is a whole word, but the ending is -ible.','Find one that ends in -ible.')],
+ [F('My {freind>friend} had a {wierd>weird} dream about a castle.','Friend follows “i before e.” Weird breaks it.',H.real),
+  F('The {theif>thief} stole two {loafs>loaves} of bread.','Thief follows “i before e.” Loaf changes to loaves.',H.real),
+  F('It was not {possable>possible} to see the {cieling>ceiling} through the smoke.','Poss isn’t a whole word, so -ible. After c, use ei: ceiling.',H.real),
+  F('My {nieghbor>neighbor} grows {tomatos>tomatoes} and beans.','ei says /ay/ in neighbor. Tomato adds -es.',H.real)],
+ [T('Your brother’s or sister’s daughter is your ___.','niece','i before e: niece.','ie or ei? No c comes before it.'),
+  T('A bride may wear this thin cloth over her face.','veil','ei says /ay/: veil.','What sound does the vowel make?'),
+  T('Horses pull this over the snow.','sleigh','ei says /ay/: sleigh.','It ends like weigh.'),
+  T('To trick someone into believing a lie. It starts with de-.','deceive','After c, use ei: deceive.','It works like receive.'),
+  T('A loud, high scream. It starts with shr.','shriek','i before e: shriek.','ie or ei? No c comes before it.')]]},
+
+// ───────────── LEVEL 3 ─────────────
+{id:'M7', n:6, lv:2, needs:['3.1','3.2'], name:'Root Scientists', emoji:'🧬', blurb:'Spell words you’ve never studied by knowing what they’re made of.', fam:[
+ [T('seismo = earthquake. What do you call the machine that writes down earthquakes?','seismograph','seismo + graph (write) = seismograph.','Which root means write?'),
+  T('hydro = water, phobia = fear. What is the fear of water called?','hydrophobia','hydro + phobia = hydrophobia. ph says /f/.','Just join the parts.'),
+  T('peri = around. What tool does a submarine use to see around above the water?','periscope','peri + scope (see) = periscope.','Which root means see?'),
+  T('geo = earth. What is the study of the earth and its rocks called?','geology','geo + logy (study of) = geology.','It ends like biology.'),
+  T('poly = many, gon = angle. What is any flat shape with many angles called?','polygon','poly + gon = polygon.','Just join the parts.')],
+ [T('ex = out. What word means “to carry goods out of a country to sell them”?','export','ex + port (carry) = export.','Which root means carry?'),
+  T('manu = by hand. What do you call a book or paper written by hand?','manuscript','manu + script (write) = manuscript.','Which Latin root means write?'),
+  T('ab = away. What word means “sudden, as if it just broke off”?','abrupt','ab + rupt (break) = abrupt.','Which root means break?'),
+  T('re = back. What word means “to throw back, or refuse”?','reject','re + ject (throw) = reject.','Which root means throw?'),
+  T('in = into. What word means “to write or carve words into something”?','inscribe','in + scribe (write) = inscribe.','It ends like describe.')],
+ [P('biblio means books. What is a bibliography?',['a written list of books','a fear of books','a map of a library','a machine that prints books'],'biblio (books) + graph (write) = a written list of books.',H.root),
+  P('Plants do photosynthesis. Synthesis means “putting together.” What does the word tell you?',['Plants use light to put food together','Plants take pictures of the sun','Plants grow toward water','Plants fall apart in the dark'],'photo (light) + synthesis (putting together).',H.root),
+  P('Erupt, interrupt, bankrupt and rupture are one family. What idea do they share?',['something breaks','something is loud','something gets hot','something costs money'],'rupt = break. Lava breaks out, a talker gets broken into, a bankrupt business is broke.','What does rupt mean?'),
+  P('A portrait has the letters port, but it isn’t from port = carry. How could you find out?',['Carrying doesn’t fit what a portrait is, so check its history','It has too many letters after port','Roots never come at the start of a word','It’s a noun, and roots only make verbs'],'A root has to fit the meaning as well as the letters. A portrait isn’t carried; it’s drawn.','Does the meaning of the root make sense here?')],
+ [F('We used a {microskope>microscope} to look at the {strukture>structure} of a leaf.','scope and struct always keep their spelling.',H.real),
+  F('The author signed her {autograff>autograph} inside the {biografy>biography}.','graph means write, and ph says /f/.',H.real),
+  F('Can you {pridict>predict} when the volcano will {errupt>erupt}?','pre (before) + dict (say). e + rupt (break) has only one r.',H.real),
+  F('The {spektators>spectators} heard the {symfony>symphony} begin.','spect = look. phon = sound.',H.real)],
+ [T('Use the root for light and the root for measure. What tool measures how bright light is?','photometer','photo + meter = photometer. It’s a real tool!',H.root),
+  T('Use the root for sound and the root for write, joined by an o. What old machine “wrote down” sound and played it back?','phonograph','phon + o + graph = phonograph. It came before the record player.',H.root),
+  T('Use the root for small, then the whole word for the study of life. What is the study of tiny living things?','microbiology','micro + biology = microbiology.',H.root),
+  T('Use the root for heat and the root for write, joined by an o. What tool records temperatures?','thermograph','therm + o + graph = thermograph. It’s a real tool!',H.root)]]},
+
+{id:'M8', n:7, lv:2, needs:['3.4','3.5'], name:'Rhythm and Relatives', emoji:'🥁', blurb:'Listen for the loud part. Ask the family about the mumbled part.', fam:[
+ [T('Build it: transfer + ed','transferred','The loud part is at the end: trans-FERRED. Double the r.','Say the new word. Where is the loud part?'),
+  T('Build it: confer + ence','conference','The loud part moves to the front: CON-ference. One r.','Say the new word. Where is the loud part?'),
+  T('Build it: admit + ance','admittance','The loud part is at the end of admit: ad-MIT-tance. Double the t.','Say the new word. Where is the loud part?'),
+  T('Build it: visit + or','visitor','The loud part is at the front: VIS-itor. One t.','Say the new word. Where is the loud part?'),
+  T('Build it: regret + able','regrettable','The loud part is at the end of regret: re-GRET-table. Double the t.','Say the new word. Where is the loud part?')],
+ [T('auth_r: the second vowel is mumbled. Think of authority, then spell the whole word.','author','You hear the o in authority: author.',H.rel),
+  T('simil_r: the last vowel is mumbled. Think of similarity, then spell the whole word.','similar','You hear the a in similarity: similar.',H.rel),
+  T('met_l: the second vowel is mumbled. It’s what a spoon is made of. Think of metallic, then spell the whole word.','metal','You hear the a in metallic: metal.',H.rel),
+  T('vict_ry: the middle vowel is mumbled. Think of victorious, then spell the whole word.','victory','You hear the o in victorious: victory.',H.rel),
+  T('mor_l: the second vowel is mumbled. It’s the lesson of a story. Think of morality, then spell the whole word.','moral','You hear the a in morality: moral.',H.rel)],
+ [P('You can’t hear the a in legal. Which relative proves it’s there?',['legality','illegal','legally','legalize'],'In le-GAL-ity the stress moves, and the a is loud and clear.','In which one is the stress on that vowel?'),
+  P('You can’t hear the o in editor clearly. Which relative proves it’s there?',['editorial','edited','edition','editing'],'In edi-TOR-ial the stress lands right on the o.','In which one is the stress on that vowel?'),
+  P('Is it admiration or admeration? Which relative proves the i?',['admire','admirable','admirably','admiral'],'In ad-MIRE the i is loud and long.','In which one is the stress on that vowel?'),
+  P('You can’t hear the a in final. Which relative proves it’s there?',['finality','finals','finally','finalist'],'In fi-NAL-ity the stress lands on the a.','In which one is the stress on that vowel?')],
+ [F('Our {grammer>grammar} test was not very {diffrent>different} from the last one.','Grammatical reveals the a. Differ + ent keeps both e’s.',H.real),
+  F('The accident {occured>occurred} near the {histery>history} museum.','oc-CUR doubles its r. Historical reveals the o.',H.real),
+  F('She {prefered>preferred} the {comady>comedy} show.','pre-FER doubles its r. Comedian reveals the e.',H.real),
+  F('He was {controling>controlling} every {mussle>muscle} in his arm.','con-TROL doubles its l. Muscular reveals the c.',H.real)],
+ [P('Offered has one r, but referred has two. Why?',['The loud part is at the start of offer, but at the end of refer','Offer already has a double f','Refer is the longer word','Referred is the only past tense verb'],'OF-fer, re-FER. We double only when the loud part comes right before the ending.','Say both words and clap the loud part.'),
+  P('In which pair does the loud part MOVE, so the r isn’t doubled?',['prefer → preference','occur → occurrence','offer → offered','differ → difference'],'pre-FER becomes PREF-erence. In occurrence the stress stays put, so the r doubles.','Say each pair. Which one changes its beat?'),
+  P('A record is a thing. To record is an action. What changes when you say them?',['The loud part moves from the start to the end','The d becomes silent','The action word has a longer o only','Nothing changes'],'REC-ord is the thing. re-CORD is the action. Present and object do this too.','Say: “I will record a record.”'),
+  P('Why does benefited have only one t?',['The loud part is at the start: BEN-efit','Benefit ends in two consonants','You never double a t','The e in -ed is silent'],'BEN-e-fit. The loud part isn’t right before the ending, so the t doesn’t double.','Clap the loud part.')]]},
+
+// ───────────── LEVEL 4 ─────────────
+{id:'M9', n:8, lv:3, needs:['4.1','4.3'], name:'Chameleons and Travelers', emoji:'🧳', blurb:'Prefixes in disguise, and words that kept their passports.', fam:[
+ [T('Build it: in + logical','illogical','The n copies the l: illogical.','Which letter does the n copy?'),
+  T('Build it: in + patient (not able to wait)','impatient','Before p, the n becomes m: impatient.','Try saying “inpatient” fast.'),
+  T('Build it: in + replaceable','irreplaceable','The n copies the r: irreplaceable. The e stays to keep the c soft.','Which letter does the n copy?'),
+  T('Build it: ad + company (to go along with)','accompany','The d copies the c: accompany.','Which letter does the d copy?'),
+  T('Build it: ob + pose (to be against)','oppose','The b copies the p: oppose.','Which letter does the b copy?')],
+ [P('In + legal = illegal. So why isn’t in + correct “iccorrect”?',['in- changes only before l, r, m, p and b','Correct already has a double letter','Correct isn’t a Latin word','It is. Incorrect is a mistake'],'The prefix changes only where the n is awkward to say. In-correct is easy to say, so it stays.','Which letters make in- change?'),
+  P('In + balance = ?',['imbalance','inbalance','ibbalance','ilbalance'],'Before b, the n becomes m. Your lips close for both m and b.','Say it fast. What do your lips do?'),
+  P('Support is sub + port in disguise. Which word is also sub- in disguise?',['suffix','super','sugar','sudden'],'sub (under, after) + fix = suffix. The b copied the f.','Look for a double letter after su.'),
+  P('Which word hides a changed ad- (“to” or “toward”)?',['attract','again','animal','actor'],'ad + tract (pull) = attract: pull toward.','Look for a double letter after a.')],
+ [T('A wooden house in the mountains, common in Switzerland. The ch says /sh/.','chalet','From French: ch says /sh/ and -et says /ay/.','It ends like ballet.'),
+  T('A flat metal or wood sign that honors a person or event. It ends like antique.','plaque','From French: -que says /k/.','It ends like antique.'),
+  T('A lawn game with mallets, balls and wire hoops. It ends like ballet.','croquet','From French: -quet says /kay/.','It ends like bouquet.'),
+  T('To make a blanket from yarn with one hooked needle. The ch says /sh/.','crochet','From French: ch says /sh/ and -et says /ay/.','It ends like ballet.')],
+ [F('It is {ilegal>illegal} to park in front of the {anteek>antique} shop.','in + legal = illegal. Antique ends in the French -que.',H.real),
+  F('The {shef>chef} was {inpatient>impatient} with the new cooks.','Chef uses the French ch. Inpatient is a real word, but it means someone staying in a hospital.',H.real),
+  F('She carried a {bouquay>bouquet} of roses to the {ballay>ballet}.','Both end in the French -et.',H.real),
+  F('His {imature>immature} joke was {irelevant>irrelevant} to the talk.','in + mature = immature. in + relevant = irrelevant.',H.real)],
+ [P('You hear a new word, “broh-SHOOR,” and it’s spelled with ch. Where did it probably come from?',['French','Greek','Old English','German'],'ch says /sh/ in French words: brochure, chef, machine.','Which language uses ch for /sh/?'),
+  P('Which word probably came from Greek?',['chrysalis','chalet','cherry','brochure'],'ch says /k/, and y acts as a vowel: both are Greek clues.','Look for ch = /k/ and y as a vowel.'),
+  P('What does ch say in chorus, chef and cheese, in that order?',['/k/, /sh/, /ch/','/sh/, /k/, /ch/','/ch/, /sh/, /k/','/k/, /ch/, /sh/'],'Greek, French, English. The same two letters, from three places.','Say each word slowly.'),
+  P('A word means “an air of mystery” and ends in the sound “teek.” It came from French. Which spelling fits?',['mystique','mysteek','mystic','mystike'],'French uses -ique for that sound: unique, antique, mystique.','How does unique end?')]]},
+
+{id:'M10', n:9, lv:3, needs:['4.2','4.5','4.6'], name:'Word Historians', emoji:'📜', blurb:'Every strange spelling has a story.', fam:[
+ [T('One alumnus, two ___','alumni','-us → -i: alumni.','Think: cactus.'),
+  T('One oasis, two ___','oases','-is → -es: oases.','Think: crisis.'),
+  T('One parenthesis, two ___','parentheses','-is → -es: parentheses.','Think: crisis.'),
+  T('One radius, two ___',['radii','radiuses'],'-us → -i: radii, with two i’s. Radiuses is also accepted.','Think: nucleus.'),
+  T('One stratum (a layer of rock), two ___','strata','-um → -a: strata.','Think: bacterium.')],
+ [T('Work backward: many criteria, one ___','criterion','-a goes back to -on: criterion.','Is it -on or -um?'),
+  T('Work backward: many bacteria, one ___','bacterium','-a goes back to -um: bacterium.','Is it -on or -um?'),
+  T('Work backward: many hypotheses, one ___','hypothesis','-es goes back to -is: hypothesis.','Think: crises, crisis.'),
+  T('Work backward: many phenomena, one ___','phenomenon','-a goes back to -on: phenomenon.','Is it -on or -um?'),
+  T('Work backward: many fungi, one ___','fungus','-i goes back to -us: fungus.','Think: cacti, cactus.')],
+ [T('The word “science” hides inside it. It’s the inner voice that tells you right from wrong.','conscience','con + science = conscience.','Write science, then add three letters.'),
+  T('The word “finite” hides inside it. It means “for sure.”','definitely','de + finite + ly = definitely.','Write finite, then add to both ends.'),
+  T('The word “govern” hides inside it. It’s the group of people who run a country.','government','govern + ment = government. Keep the n, even if you can’t hear it.','Write govern first.'),
+  T('The word “iron” hides inside it. It’s the air, land and water around you.','environment','env-iron-ment. Keep the n, even if you can’t hear it.','It starts with env.'),
+  T('The word “bus” hides inside it. It’s a company that sells things.','business','Busy + ness, with y changed to i: business.','It once meant “being busy.”')],
+ [F('She was {embarassed>embarrassed} to ask for a {reciept>receipt}.','Embarrassed has rr and ss. After c, ei: receipt.',H.real),
+  F('On {Wensday>Wednesday} we sailed to the {iland>island}.','Wed-nes-day. Is-land.',H.real),
+  F('It is {neccessary>necessary} to {seperate>separate} the colors.','One c, two s’s: necessary. A rat in separate.',H.real),
+  F('I {dout>doubt} that he will {reccommend>recommend} that movie.','Doubt has a silent b. re + commend has one c and two m’s.',H.real)],
+ [P('Debt was once spelled “dette.” Why did scholars add a silent b?',['To show it came from the Latin word debitum','To make it look shorter','Because people started saying the b','To stop it rhyming with let'],'They wanted the spelling to show the word’s Latin history. You can still hear the b in debit.','Think of its relative, debit.'),
+  P('Who is Wednesday named after?',['Woden, a god in old English stories','A queen named Wendy','The Latin word for middle','A wedding day'],'Woden’s day. That’s where the d comes from.','Say it the spelling way: Wed-nes-day.'),
+  P('Why does psychology start with a p nobody says?',['It came from Greek, where the p was said','It’s short for “person”','The p makes the s louder','It was a printing mistake'],'Greek speakers said both sounds. English kept the letters and dropped the sound.','Which language gave us ps and pn?'),
+  P('The word island never had an s sound. How did it get an s?',['People thought it was related to isle and changed it','Sailors added it for “sea”','It used to be two words, is and land','It helps make the i long'],'It was once spelled “iland.” Writers added the s to match isle, which is a different word.','Think of a similar word for a small island.')]]},
+];
+
+// ── Mixed bosses: new words that use the level's patterns, plus whole sentences to write down ──
+// words: "word|sentence". say: sentences; words marked * are the ones that count.
+const BOSS = [
+{id:'B1', n:10, lv:0, name:'The Pattern Dragon', emoji:'🐲', words:[
+ 'wrinkle|Iron the ___ out of that shirt.','knuckle|I bumped my ___ on the door.','stretch|Always ___ before you run.','hedge|A bird lives in the ___ by the house.','throat|My ___ hurts when I swallow.','thirsty|The hike made us ___.','moist|The cake was soft and ___.','skipping|They were ___ rope at recess.','stories|Grandpa tells the best ___.','giggle|That joke made her ___.','burglar|The ___ left muddy footprints.','beggar|The ___ asked for a coin.','thoughtful|What a kind and ___ gift!','unlucky|Some people think 13 is ___.','crouch|You have to ___ to fit in the cave.','squeaky|The ___ gate needs some oil.'],
+ say:['The *knight was *kneeling by the *bridge.','I *scratched my *wrist on the *edge.','She *tried *baking a pie for her *teacher.','The *puppies were *running through a *puddle.','A *crowd of *sailors began to *shout.','We are *hoping the *storm will *stay away.']},
+{id:'B2', n:11, lv:1, name:'The Shape-Shifter', emoji:'🎭', words:[
+ 'collision|The two bikes had a ___.','permission|You need ___ to leave class.','optician|The ___ fixed my glasses.','flexible|A rubber ruler is ___.','upsetting|The bad news was ___.','excelled|She ___ at math and music.','gorgeous|The sunset was ___.','courageous|The ___ firefighter saved the cat.','plumber|The ___ fixed the leaky sink.','thistle|A ___ has sharp prickles.','sleigh|Two horses pulled the ___ over the snow.','niece|My sister’s daughter is my ___.','scarves|We wore hats and ___.','loaves|He baked two ___ of bread.','collection|She has a ___ of rocks.','reliable|A ___ friend always shows up.'],
+ say:['The *musician made a *decision about the *competition.','My *neighbor was *listening to the *television.','Her *friend took a *delicious *piece of pie.','The *magician had two *enormous *wolves.','The *children were *beginning to feel *nervous.','I *believe it is *possible to *climb that hill.']},
+{id:'B3', n:12, lv:2, name:'The Root Giant', emoji:'🗿', words:[
+ 'thermostat|Turn up the ___ if you’re cold.','telegraph|Long ago, messages were sent by ___.','geography|We study maps in ___.','export|Alaska can ___ fish to other countries.','manuscript|The author mailed her ___ to a publisher.','evidence|The detective looked for ___.','entrance|Meet me at the front ___.','transferred|She ___ to a new school.','author|The ___ signed my book.','chemistry|In ___ class we mixed two liquids.','crystal|The cave was full of ___.','victory|The team cheered after its ___.','cemetery|Old gravestones stood in the ___.','corrupt|The ___ king stole from his people.','mystery|Who took the key is still a ___.','phantom|The ___ in the story was really a sheet.'],
+ say:['The *spectator had a *definite *preference.','The *orchestra played at the *library in *February.','The *medicine made a big *difference to his *stomach.','The most *intelligent *character has *confident friends.','The *factory *offered to *transport the boxes.','We *preferred the *biography about the *history of flight.']},
+{id:'B4', n:13, lv:3, name:'The Ancient Sphinx', emoji:'🦁', words:[
+ 'chauffeur|A ___ drove the long black car.','plaque|A bronze ___ hangs by the door.','croquet|They played ___ on the lawn.','illogical|That argument is ___.','irreplaceable|Grandma’s ring is ___.','accompany|Will you ___ me to the concert?','oases|The desert had two ___.','alumni|The ___ returned to visit their old school.','environment|We should protect the ___.','government|The ___ passed a new law.','mischievous|The ___ puppy hid my shoe.','pseudonym|The author wrote under a ___.','catastrophe|The flood was a ___.','rendezvous|The spies planned a secret ___.','committee|The ___ voted on the plan.','parentheses|Put the extra words in ___.'],
+ say:['It is *necessary to *separate the *bacteria.','The *amateur *chef will *succeed.','An *irresponsible *guarantee is *definitely *illegal.','The *island had two *unique *cacti.','I *recommend this *technique for a *psychology class.','His *conscience was *subtle but *immediate.']},
+];
+const ALL = MASTER.concat(BOSS), BY = {}; ALL.forEach(x => BY[x.id] = x);
+
+// Draws puzzles the student hasn't seen. seen = list of "M1.0.3" keys.
+const sh = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+function draw(keys, n, seen){ const fresh = sh(keys.filter(k => !seen.includes(k))), old = sh(keys.filter(k => seen.includes(k))); return fresh.concat(old).slice(0, n); }
+const masterSet = (id, seen) => sh(BY[id].fam.map((f, i) => draw(f.map((_, j) => `${id}.${i}.${j}`), 1, seen)[0]));
+const bossSet = (id, seen) => { const b = BY[id]; return sh(draw(b.words.map((_, j) => `${id}.w.${j}`), 5, seen)).concat(draw(b.say.map((_, j) => `${id}.s.${j}`), 3, seen)); };
+function get(key){ const [id, f, j] = key.split('.'), x = BY[id];
+  if (f === 'w'){ const [w, s] = x.words[j].split('|'); return {t: 'hear', w, s}; }
+  if (f === 's'){ const raw = x.say[j]; return {t: 'say', text: raw.replace(/\*/g, ''), keys: raw.match(/\*[^\s.,!?]+/g).map(k => k.slice(1))}; }
+  return x.fam[f][j]; }
+function fixTokens(s){ // [{w: shown word, r: right word, tail: punctuation}]
+  return s.replace(/\{([^>]+)>([^}]+)\}/g, '$1\u0001$2').split(/\s+/).map(tok => { const m = tok.split('\u0001');
+    const cut = x => x.match(/^(.*?)([.,!?;:]*)$/); if (m.length === 2){ const r = cut(m[1]); return {w: m[0], r: r[1], tail: r[2], bad: true}; } const c = cut(tok); return {w: c[1], r: c[1], tail: c[2], bad: false}; }); }
+// Second part of the save code: 14 badges + a 6-bit check, as 4 characters
+const AL = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ', dj = window.CORE.djb2;
+const enc = (ids, who) => { let v = 0; ids.forEach(i => { v |= 1 << BY[i].n; }); let N = v * 64 + (dj('MM' + who + v) & 63), s = ''; for (let i = 0; i < 4; i++){ s = AL[N % 32] + s; N = Math.floor(N / 32); } return s; };
+const dec = (s, who) => { let N = 0; for (const c of s){ const d = AL.indexOf(c); if (d < 0) return null; N = N * 32 + d; } const v = Math.floor(N / 64); return (dj('MM' + who + v) & 63) === N % 64 ? ALL.filter(x => v >> x.n & 1).map(x => x.id) : null; };
+S.DEEP = {MASTER, BOSS, ALL, BY, masterSet, bossSet, get, fixTokens, enc, dec};
+})(window.STUDIO);
+</script>
 <script src="config.js"></script>
 <script>
 (function(){
@@ -501,19 +822,42 @@ document.title = ME.n + '’s Spelling Studio';
 // ── state ──
 const KEY = 'spelling-studio-v2-' + ME.i;
 let ST = null;
+const DEMO = !!ME.d;
 function load(){ try { ST = JSON.parse(localStorage.getItem(KEY)); } catch(e) { ST = null; } }
 function save(){ try { localStorage.setItem(KEY, JSON.stringify(ST)); } catch(e) {} }
+const X = S.DEEP;
+const CAP1 = CFG.dailyBadges || 3, CAP2 = CFG.dailyMasters || 2;        // new badges allowed per day
+const NEED_MM = CFG.mastersToLevelUp == null ? 2 : CFG.mastersToLevelUp; // Master Missions needed before the next Level Check
+const dayNo = () => { const d = new Date(); return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); };
+// Fills in anything an older save doesn't have, and schedules comeback checks for badges already earned (newest level first).
+function upgrade(){ if (!ST) return;
+  for (const [k, v] of [['mm', []], ['ms', {}], ['cb', {}], ['pr', {}], ['nt', {}], ['sb', {}], ['run', {}], ['wait', {}], ['bd', {}], ['seen', []], ['aced', 0]]) if (ST[k] == null) ST[k] = v;
+  const got = mastered().sort((a, b) => b.level - a.level); let n = 0;
+  got.forEach(p => { if (!ST.cb[p.id]) ST.cb[p.id] = {due: dayNo() + Math.floor(n++ / 4), n: 0}; }); }
+const earned = t => ST.bd.d === dayNo() ? (ST.bd[t] || 0) : 0;
+function countBadge(t){ if (ST.bd.d !== dayNo()) ST.bd = {d: dayNo()}; ST.bd[t] = (ST.bd[t] || 0) + 1; }
+const full1 = () => !DEMO && earned('a') >= CAP1, full2 = () => !DEMO && earned('b') >= CAP2;
+const has = id => mastered().some(p => p.id === id);
+const dueList = () => Object.keys(ST.cb).filter(id => has(id) && ST.cb[id].n < 2 && ST.cb[id].due <= dayNo()).sort((a, b) => ST.cb[a].due - ST.cb[b].due);
+const mmLevel = lv => X.MASTER.filter(m => m.lv === lv), mmDone = lv => mmLevel(lv).filter(m => ST.mm.includes(m.id)).length;
+// Ready to play: a Master Mission opens when its patterns are mastered; a mixed boss opens after all of that level's patterns and Master Missions.
+function deepOpen(){ const todo = X.ALL.filter(x => !ST.mm.includes(x.id) && (x.needs ? x.needs.every(has) : mmLevel(x.lv).every(m => ST.mm.includes(m.id)) && LEVEL_PATS[x.lv].every(p => has(p.id))));
+  const wt = x => (ST.wait[x.id] >= dayNo() ? 10 : 0) + (ST.run[x.id] ? -5 : 0) + (gateLv() === x.lv && x.needs ? -2 : 0); return todo.sort((a, b) => wt(a) - wt(b) || a.lv - b.lv || a.n - b.n); }
+// The next Level Check waits for some Master Missions, unless the teacher placed the student here or they aced the last check.
+function gateLv(){ if (ST.ck || ST.lv === 0 || ST.chk || ST.aced >= ST.lv) return -1; const seed = ME.s && C.decode(ME.s, ME.i, N_PER); if (seed && seed.lv >= ST.lv) return -1;
+  return mmDone(ST.lv - 1) < Math.min(NEED_MM, mmLevel(ST.lv - 1).length) ? ST.lv - 1 : -1; }
 function fresh(fromCode){ return {lv: fromCode.lv, ck: fromCode.ck, st: fromCode.st.slice(), days: [], stars: 0, chk: null}; }
-function codeNow(){ return C.encode(ST, ME.i); }
+function codeShort(){ return C.encode(ST, ME.i); }                       // the part the teacher page reads
+function codeNow(){ return codeShort() + (ST.mm && ST.mm.length ? '-' + X.enc(ST.mm, ME.i) : ''); }
 load();
 
 // ── demo mode: a link with d:1 never reports to the teacher's Form ──
-const DEMO = !!ME.d;
 if (DEMO){
   const bar = document.createElement('div');
   bar.setAttribute('style','position:sticky;top:0;z-index:50;background:#fff6d6;border-bottom:1px solid #e8d48a;color:#5a4a12;padding:8px 14px;font:600 14px system-ui,sans-serif;text-align:center');
-  bar.innerHTML = '👀 Demo mode. Try anything! Your progress stays on this device and is never sent to the teacher. <button id="demoReset" style="margin-left:8px;font:inherit;padding:3px 10px;border-radius:8px;border:1px solid #c9b257;background:#fff;cursor:pointer">Start over</button>';
+  bar.innerHTML = '👀 Demo mode. Try anything! Your progress stays on this device and is never sent to the teacher. <button id="demoReset" style="margin-left:8px;font:inherit;padding:3px 10px;border-radius:8px;border:1px solid #c9b257;background:#fff;cursor:pointer">Start over</button><button id="demoDeep" style="margin-left:8px;font:inherit;padding:3px 10px;border-radius:8px;border:1px solid #c9b257;background:#fff;cursor:pointer">Skip to Master Missions</button>';
   document.body.insertBefore(bar, document.body.firstChild);
+  bar.querySelector('#demoDeep').onclick = () => { ST = fresh({lv: 3, ck: 1, st: LEVEL_PATS[3].map(() => 3)}); upgrade(); save(); home(); };
   bar.querySelector('#demoReset').onclick = () => { try { localStorage.removeItem(KEY); } catch(e) {} location.reload(); };
 }
 
@@ -546,7 +890,7 @@ function send(evt){
   const f = CFG.fields, body = new URLSearchParams();
   const put = (k, v) => { if (f[k]) body.append(f[k], v == null ? '' : String(v)); };
   put('student', ME.n); put('id', ME.i); put('event', evt.event); put('level', ST.lv + 1); put('pattern', evt.pattern || '');
-  put('score', evt.score || ''); put('missed', evt.missed || ''); put('code', codeNow()); put('details', evt.details || '');
+  put('score', evt.score || ''); put('missed', evt.missed || ''); put('code', codeShort()); put('details', evt.details || '');
   try { fetch(CFG.formAction, {method:'POST', mode:'no-cors', body}); } catch(e) {}
 }
 function levelUpIfDone(){
@@ -567,34 +911,38 @@ function welcome(){
      <div id="restore"></div></div>`;
   app.querySelector('#go').onclick = () => {
     const seed = (ME.s && C.decode(ME.s, ME.i, N_PER)) || {lv:0, ck:0, st: LEVEL_PATS[0].map(() => 0)};
-    ST = fresh(seed); save(); send({event:'start', details: ME.s ? 'Started from teacher placement' : 'Started'}); home();
+    ST = fresh(seed); upgrade(); Object.keys(ST.cb).forEach(id => { ST.cb[id].due += 2; }); save(); send({event:'start', details: ME.s ? 'Started from teacher placement' : 'Started'}); home();
   };
   app.querySelector('#have').onclick = () => restoreBox(app.querySelector('#restore'));
 }
 function restoreBox(el){
-  el.innerHTML = `<div class="row"><input class="spell" id="code" placeholder="ABCD-EFG" style="font-size:1.4rem;width:220px;text-transform:uppercase"><button class="btn" id="use">Use code</button></div><div class="fb" id="cfb"></div>`;
+  el.innerHTML = `<div class="row"><input class="spell" id="code" placeholder="ABCD-EFG" style="font-size:1.4rem;width:280px;text-transform:uppercase"><button class="btn" id="use">Use code</button></div><div class="fb" id="cfb"></div>`;
   const go = () => {
-    const d = C.decode(el.querySelector('#code').value, ME.i, N_PER), fb = el.querySelector('#cfb');
+    const raw = el.querySelector('#code').value.toUpperCase().replace(/[^0-9A-Z]/g, ''), mm = raw.length === 11 ? X.dec(raw.slice(7), ME.i) : [], d = mm && C.decode(raw.length === 11 ? raw.slice(0, 7) : raw, ME.i, N_PER), fb = el.querySelector('#cfb');
     if (!d){ fb.className = 'fb bad'; fb.textContent = 'That code doesn’t match this link. Check each letter and try again.'; return; }
-    const keepDays = ST ? ST.days : [], keepStars = ST ? ST.stars : 0;
-    ST = fresh(d); ST.days = keepDays; ST.stars = keepStars; save(); send({event:'restore', details:'Restored from save code'}); home();
+    const keep = ST || {days: [], stars: 0};
+    ST = fresh(d); ST.days = keep.days; ST.stars = keep.stars; ST.mm = mm; ST.bd = keep.bd; ST.wait = keep.wait; ST.seen = keep.seen; ST.cb = keep.cb; ST.cbd = keep.cbd; upgrade(); save(); send({event:'restore', details:'Restored from save code'}); home();
   };
   el.querySelector('#use').onclick = go; el.querySelector('#code').onkeydown = e => { if (e.key === 'Enter') go(); };
 }
 
 function home(){
   if (!ST){ welcome(); return; }
+  upgrade(); save();
+  const gl = gateLv(), dc = deepCards(), lock = full1();
   const L = S.levels[ST.lv], pats = levelPats(), done = ST.st.filter(s => s === 3).length;
   const pct = ST.ck ? Math.round(100 * done / pats.length) : 0;
   let cards = '';
   if (allDone()){
-    cards = `<div class="mcard big" style="cursor:default"><span class="emo">🏆</span><span class="tag">Champion</span><h3>You finished every level!</h3><span class="sub">You’ve mastered all ${S.patterns.length} patterns. Replay any badge below to keep your skills sharp.</span></div>`;
+    cards = `<div class="mcard big" style="cursor:default"><span class="emo">🏆</span><span class="tag">Champion</span><h3>You finished every level!</h3><span class="sub">You’ve mastered all ${S.patterns.length} patterns. ${dc.length ? 'Now the Master Missions are waiting.' : 'Replay any badge below to keep your skills sharp.'}</span></div>`;
   } else if (!ST.ck){
     const inProg = ST.chk && ST.chk.lv === ST.lv;
-    cards = `<button class="mcard big" data-check="1"><span class="emo">📝</span><span class="tag">${inProg?'Keep going':'Start here'}</span><h3>Level ${ST.lv+1} Check</h3><span class="sub">${inProg?`You’re ${ST.chk.i} words in. Pick up where you left off.`:`Spell ${pats.length*2} words so the studio can pick your missions. Do your best, there’s no score!`}</span></button>`;
+    if (gl >= 0){ const left = Math.min(NEED_MM, mmLevel(gl).length) - mmDone(gl);
+      cards = `<div class="mcard big" style="cursor:default"><span class="emo">🔑</span><span class="tag">Almost there</span><h3>Level ${ST.lv+1} is locked</h3><span class="sub">You know the Level ${gl+1} patterns. Now show you can think with them: earn ${left} ${left === mmLevel(gl).length ? '' : 'more '}Master Mission${left === 1 ? '' : 's'} to open the Level ${ST.lv+1} Check.</span></div>`; }
+    else cards = `<button class="mcard big" data-check="1"><span class="emo">📝</span><span class="tag">${inProg?'Keep going':'Start here'}</span><h3>Level ${ST.lv+1} Check</h3><span class="sub">${inProg?`You’re ${ST.chk.i} words in. Pick up where you left off.`:`Spell ${pats.length*2} words so the studio can pick your missions. Do your best, there’s no score!`}</span></button>`;
   } else {
-    cards = queue().slice(0, 6).map(i => { const p = pats[i], retry = ST.st[i] === 2;
-      return `<button class="mcard" data-m="${i}"><span class="emo">${p.emoji}</span><span class="tag ${retry?'retry':''}">${retry?'Try again':'Mission'}</span><h3>${esc(p.name)}</h3><span class="sub">${esc(p.blurb)}</span></button>`; }).join('');
+    cards = queue().slice(0, 6 - dc.length).map(i => { const p = pats[i], retry = ST.st[i] === 2;
+      return `<button class="mcard" data-m="${i}" ${lock ? 'disabled' : ''}><span class="emo">${p.emoji}</span><span class="tag ${retry?'retry':''}">${retry?'Try again':'Mission'}</span><h3>${esc(p.name)}</h3><span class="sub">${esc(p.blurb)}</span></button>`; }).join('');
   }
   const badges = mastered();
   const s = streak();
@@ -602,14 +950,21 @@ function home(){
     <h1>${esc(ME.n)}’s Spelling Studio</h1>
     <div class="lvl">${esc(L.name)}</div>
     ${ST.ck && !allDone() ? `<div class="bar"><i style="width:${pct}%"></i></div><div style="font-size:.9rem;margin-top:4px">${done} of ${pats.length} patterns mastered</div>` : ''}
-    <div class="badges"><span class="pill">🔥 ${s ? s + '-day streak' : 'Start a streak today!'}</span><span class="pill">⭐ ${ST.stars} stars</span><span class="pill">🏅 ${badges.length} badges</span></div></div>
+    <div class="badges"><span class="pill">🔥 ${s ? s + '-day streak' : 'Start a streak today!'}</span><span class="pill">⭐ ${ST.stars} stars</span><span class="pill">🏅 ${badges.length} badges</span>${ST.mm.length || dc.length ? `<span class="pill">🧠 ${ST.mm.length} of ${X.ALL.length} Master badges</span>` : ''}</div></div>
+   ${comebackCard()}
+   ${dc.length ? `<h2>🧠 Master Missions</h2>${full2() ? `<p class="muted">You earned ${earned('b')} Master badges today, and that’s the daily limit. More open tomorrow.</p>` : ''}<div class="missions">${dc.join('')}</div>` : ''}
    <h2>🚀 ${allDone() ? 'All done' : 'Choose a mission'}</h2>
+   ${lock && ST.ck && !allDone() ? `<p class="muted">You earned ${earned('a')} new badges today, and that’s the daily limit. New missions open tomorrow. You can still replay any badge.</p>` : ''}
    <div class="missions">${cards}</div>
-   ${badges.length ? `<h2>🏅 Badge shelf <span class="muted" style="font-size:.9rem;font-weight:400">tap one to practice it again</span></h2><div class="shelf">${badges.map(p => `<button class="badge" data-replay="${p.id}"><span>${p.emoji}</span>${esc(p.name)}</button>`).join('')}</div>` : ''}
+   ${badges.length ? `<h2>🏅 Badge shelf <span class="muted" style="font-size:.9rem;font-weight:400">tap one to practice it again</span></h2><div class="shelf">${badges.map(p => `<button class="badge" data-replay="${p.id}"><span>${p.emoji}</span>${esc(p.name)}${ST.cb[p.id] && ST.cb[p.id].n >= 2 ? ' 🔒' : ''}</button>`).join('')}</div><p class="muted" style="font-size:.9rem">🔒 means locked in: you still knew it when it came back, twice.</p>` : ''}
+   ${ST.mm.length ? `<h2>🏆 Master badges</h2><div class="shelf">${X.ALL.filter(x => ST.mm.includes(x.id)).map(x => `<button class="badge" data-again="${x.id}"><span>${x.emoji}</span>${esc(x.name)} ${starRow(ST.ms[x.id] || 1)}</button>`).join('')}</div>` : ''}
    <h2>👪 For grown-ups</h2><div class="grown" id="grown"><button class="btn ghost" id="og">Show what ${esc(ME.n)} is working on</button></div>
    <footer>Your progress is saved on this device. Save code: <b>${codeNow()}</b></footer>`;
   app.querySelectorAll('[data-m]').forEach(b => b.onclick = () => mission(pats[+b.dataset.m], 0, false));
   app.querySelectorAll('[data-replay]').forEach(b => b.onclick = () => mission(S.patterns.find(p => p.id === b.dataset.replay), 0, true));
+  app.querySelectorAll('[data-deep]').forEach(b => b.onclick = () => deep(b.dataset.deep, false));
+  app.querySelectorAll('[data-again]').forEach(b => b.onclick = () => deep(b.dataset.again, true));
+  const cb = app.querySelector('#cb'); if (cb) cb.onclick = comeback;
   const ck = app.querySelector('[data-check]'); if (ck) ck.onclick = check;
   app.querySelector('#og').onclick = grownups;
 }
@@ -622,6 +977,7 @@ function grownups(){
     ${allDone() ? '<p><b>Every level is complete!</b></p>' : !ST.ck ? `<p>Next up is the <b>Level ${ST.lv+1} Check</b>, a short spelling test that decides which missions come next.</p>` :
       `<p><b>Working on now:</b></p>${working.map(p => `<div class="tip"><b>${p.emoji} ${esc(p.name)}.</b> ${esc(p.home)}</div>`).join('')}`}
     <p>Mastered so far: <b>${mastered().length}</b> of ${S.patterns.length} spelling patterns. A good homework session is one mission (10–15 minutes).</p>
+    <p><b>How it works:</b> each mission ends with a 5-word boss round. Students practice first, or try once to test out with 5 of 5. Earned badges come back later for a quick check. <b>Master Missions</b> are harder puzzles about why words are spelled the way they are. They take time and may not be solved on the first try. To help without giving the answer, ask: “What smaller word is inside?” or “What other word works like that?”</p>
     <p><b>Save code:</b> <span class="code">${codeNow()}</span><br><span class="muted">Progress is saved on this device. To continue on a different device, open this same link there and enter the code.</span></p>
     <p class="muted">Using a different code? <button class="linkbtn" id="have2">Enter a save code</button></p><div id="restore2"></div>`;
   el.querySelector('#have2').onclick = () => restoreBox(el.querySelector('#restore2'));
@@ -643,7 +999,7 @@ function check(){
       <p class="count">Word ${K.i+1} of ${K.items.length} · Listen, then spell the word. No hints on a check, just do your best!</p>
       <div class="row">${canSpeak?'<button class="say" id="hear">🔊 Hear it again</button>':''}</div>
       ${blankSentence(o)}
-      <div class="row"><input class="spell" id="in" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="type the word"></div>
+      <div class="row"><input class="spell" id="in" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="type the word"></div>
       <div class="row"><button class="btn" id="nx">Next →</button></div></div>`;
     app.querySelector('.back').onclick = home;
     if (canSpeak){ app.querySelector('#hear').onclick = () => dictate(o); setTimeout(() => dictate(o), 250); }
@@ -659,9 +1015,9 @@ function finishCheck(){
   const K = ST.chk, pats = levelPats(), right = pats.map(() => 0), missed = [];
   K.items.forEach(([pi, w], k) => { const o = C.parseWord(w); if (C.norm(K.ans[k]) === C.norm(o.w)) right[pi]++; else missed.push(`${o.w}→${K.ans[k]}`); });
   const total = K.items.length, score = total - missed.length;
-  ST.st = pats.map((p, i) => right[i] === p.check.length ? 3 : 1); ST.ck = 1; ST.chk = null; ST.stars += 1; markDay(); save();
+  ST.st = pats.map((p, i) => right[i] === p.check.length ? 3 : 1); ST.ck = 1; ST.chk = null; ST.stars += 1; markDay(); pats.forEach((p, i) => { if (ST.st[i] === 3) ST.cb[p.id] = {due: dayNo() + 3, n: 0}; }); save();
   send({event:'check', score:`${score}/${total}`, missed: missed.join(', '), details: pats.map((p,i) => `${p.id}:${ST.st[i]===3?'M':'N'}`).join(' ')});
-  const lvl = ST.lv + 1, up = levelUpIfDone();
+  const lvl = ST.lv + 1, up = levelUpIfDone(); if (up){ ST.aced = up; save(); }
   const n = ST.st.filter(s => s !== 3).length;
   app.innerHTML = `<div class="panel center"><div class="emo pop">${up ? '🏆' : '🎉'}</div>
     <h2>Check complete!</h2><p style="font-size:1.2rem">You spelled <b>${score} of ${total}</b> words correctly.</p>
@@ -673,6 +1029,7 @@ function finishCheck(){
 
 // ── a mission ──
 function mission(p, step, replay){
+  if (!replay && full1()){ home(); return; }
   const names = ['Learn', p.act.title, 'Practice', 'Boss round'];
   const idx = levelPats().indexOf(p);
   app.innerHTML = `<button class="back">← My missions</button>
@@ -683,12 +1040,12 @@ function mission(p, step, replay){
   app.querySelector('.back').onclick = home;
   app.querySelectorAll('[data-s]').forEach(b => b.onclick = () => mission(p, +b.dataset.s, replay));
   const stage = app.querySelector('#stage');
-  const next = (star) => { if (star && !replay){ ST.stars++; save(); }
-    stage.innerHTML = `<div class="center"><div class="emo pop">${star?'⭐':'👍'}</div><h3>${star?'You earned a star!':'Nice work!'}</h3><div class="row"><button class="btn" id="nx">Next: ${esc(names[step+1])} →</button></div></div>`;
+  const next = (star) => { if (star && !replay){ const b = ST.sb[p.id] || 0; if (b & step) star = false; else { ST.sb[p.id] = b | step; ST.stars++; } save(); }
+    stage.innerHTML = `<div class="center"><div class="emo pop">${star?'⭐':'👍'}</div><h3>${star?'You earned a star!':'Nice work!'}</h3>${step === 1 && !star && !replay && !((ST.sb[p.id] || 0) & 1) ? '<p class="muted">You can earn a star here with 2 or fewer misses.</p>' : ''}<div class="row"><button class="btn" id="nx">Next: ${esc(names[step+1])} →</button></div></div>`;
     stage.querySelector('#nx').onclick = () => mission(p, step+1, replay); };
   markDay();
   if (step === 0) learn(stage, p, () => next(false));
-  else if (step === 1) ({sort, choose, build})[p.act.type](stage, p, () => next(true));
+  else if (step === 1) ({sort, choose, build})[p.act.type](stage, p, miss => next(miss <= 2));
   else if (step === 2) practice(stage, p, () => next(true));
   else boss(stage, p, replay, idx);
 }
@@ -699,7 +1056,7 @@ function learn(stage, p, done){
   wireSay(stage); stage.querySelector('#got').onclick = done;
 }
 function sort(stage, p, done){
-  const a = p.act, words = shuffle(a.words).map(w => ({w: w[0], c: w[1], done: false})); let sel = null; const placed = a.cols.map(() => []);
+  const a = p.act, words = shuffle(a.words).map(w => ({w: w[0], c: w[1], done: false})); let sel = null, miss = 0; const placed = a.cols.map(() => []);
   const draw = (msg) => {
     const left = words.filter(w => !w.done);
     stage.innerHTML = `<p class="count">Tap a word, then tap the box where it belongs.</p>
@@ -708,13 +1065,13 @@ function sort(stage, p, done){
       <div class="fb bad">${msg||''}</div>`;
     stage.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { sel = words[+b.dataset.i]; speak(sel.w); draw(); });
     stage.querySelectorAll('[data-c]').forEach(c => c.onclick = () => { if (!sel) return; const ci = +c.dataset.c;
-      if (sel.c === ci){ sel.done = true; placed[ci].push(sel.w); sel = null; draw(); if (words.every(w => w.done)) setTimeout(done, 600); }
-      else draw(`Hmm, look at “${sel.w}” again. Where does it belong?`); });
+      if (sel.c === ci){ sel.done = true; placed[ci].push(sel.w); sel = null; draw(); if (words.every(w => w.done)) setTimeout(() => done(miss), 600); }
+      else { miss++; draw(`Hmm, look at “${sel.w}” again. Where does it belong?`); } });
   };
   draw();
 }
 function choose(stage, p, done){
-  const items = shuffle(p.act.items); let i = 0;
+  const items = shuffle(p.act.items); let i = 0, miss = 0;
   const draw = () => { const [pr, opts, ans, say] = items[i];
     stage.innerHTML = `<p class="count">${i+1} of ${items.length}</p>
       <div class="prompt">${esc(pr).replace('___','<b style="color:var(--accent)">___</b>')}</div>
@@ -723,30 +1080,32 @@ function choose(stage, p, done){
     const h = stage.querySelector('#hear'); if (h) h.onclick = () => speak(say);
     stage.querySelectorAll('.opt').forEach(b => b.onclick = () => { const fb = stage.querySelector('#fb');
       if (b.dataset.o === ans){ b.classList.add('right'); fb.className = 'fb good'; fb.innerHTML = `Yes!${say?` <b>${esc(say)}</b>`:''} ✓`; speak(say || ans);
-        stage.querySelectorAll('.opt').forEach(x => x.disabled = true); setTimeout(() => { i++; i < items.length ? draw() : done(); }, 1100); }
-      else { b.classList.add('wrong'); b.disabled = true; fb.className = 'fb bad'; fb.textContent = 'Not that one. Try again!'; } });
+        stage.querySelectorAll('.opt').forEach(x => x.disabled = true); setTimeout(() => { i++; i < items.length ? draw() : done(miss); }, 1100); }
+      else { miss++; b.classList.add('wrong'); b.disabled = true; fb.className = 'fb bad'; fb.textContent = 'Not that one. Try again!'; } });
   };
   draw();
 }
 function build(stage, p, done){
-  const items = shuffle(p.act.items); let i = 0;
+  const items = shuffle(p.act.items); let i = 0, miss = 0;
   const draw = () => { const [pr, ans] = items[i]; let tries = 0;
     stage.innerHTML = `<p class="count">${i+1} of ${items.length}</p><div class="big" style="font-size:1.9rem">${esc(pr.includes('___') ? pr : pr + ' = ?')}</div>
-      <div class="row"><input class="spell" id="in" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="type the new word"></div>
+      <div class="row"><input class="spell" id="in" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="type the new word"></div>
       <div class="row"><button class="btn" id="ck">Check</button></div><div class="fb" id="fb"></div>`;
     const inp = stage.querySelector('#in'); inp.focus();
     const go = () => { const v = C.norm(inp.value); if (!v) return; const fb = stage.querySelector('#fb');
-      if (v === C.norm(ans)){ fb.className = 'fb good'; fb.innerHTML = `Perfect: <b>${esc(ans)}</b> ✓`; speak(ans); inp.disabled = true; setTimeout(() => { i++; i < items.length ? draw() : done(); }, 1200); }
-      else { tries++; fb.className = 'fb bad'; fb.innerHTML = tries < 2 ? `Almost! ${esc(p.hint || '')}` : `It’s <b>${esc(ans)}</b>. Type it once to lock it in.`; inp.select(); } };
+      if (v === C.norm(ans)){ fb.className = 'fb good'; fb.innerHTML = `Perfect: <b>${esc(ans)}</b> ✓`; speak(ans); inp.disabled = true; setTimeout(() => { i++; i < items.length ? draw() : done(miss); }, 1200); }
+      else { if (!tries) miss++; tries++; fb.className = 'fb bad'; fb.innerHTML = tries < 2 ? `Almost! ${esc(p.hint || '')}` : `It’s <b>${esc(ans)}</b>. Type it once to lock it in.`; inp.select(); } };
     stage.querySelector('#ck').onclick = go; inp.onkeydown = e => { if (e.key === 'Enter') go(); };
   };
   draw();
 }
 // Practice: look, say, cover, write, check (6 words). Boss uses 5 different words.
-function pickWords(p){ const all = shuffle(p.words.map(C.parseWord)); return {practice: all.slice(0, 6), boss: all.slice(6, 11)}; }
-let PICK = {};
+// ST.pr remembers which words were practiced, so the boss uses the others; ST.nt means the one test-out try is used.
+const practiceWords = p => shuffle(p.words.map(C.parseWord)).slice(0, 6);
+const bossWords = p => shuffle(p.words.map(C.parseWord).filter(o => !(ST.pr[p.id] || []).includes(o.w))).slice(0, 5);
 function practice(stage, p, done){
-  PICK[p.id] = pickWords(p); const list = PICK[p.id].practice; let i = 0;
+  const list = practiceWords(p); let i = 0;
+  const fin = () => { ST.pr[p.id] = list.map(o => o.w); save(); done(); };
   const look = () => { const o = list[i];
     stage.innerHTML = `<p class="count">Word ${i+1} of ${list.length} · Look, say, cover, write, check</p>
       <div class="big">${hl(o.w, o.c)}</div>${o.s ? `<div class="sentence">${esc(o.s.replace('___', o.w))}</div>` : ''}
@@ -755,49 +1114,220 @@ function practice(stage, p, done){
     stage.querySelector('#cov').onclick = write; };
   const write = () => { const o = list[i]; let tries = 0;
     stage.innerHTML = `<p class="count">Word ${i+1} of ${list.length}</p><div class="big" style="color:var(--line)">? ? ?</div>${blankSentence(o)}
-      <div class="row"><input class="spell" id="in" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="write it from memory"></div>
+      <div class="row"><input class="spell" id="in" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="write it from memory"></div>
       <div class="row">${canSpeak?'<button class="say" id="hear">🔊 Hear it again</button>':''}<button class="btn" id="ck">Check</button></div><div class="fb" id="fb"></div>`;
     const inp = stage.querySelector('#in'); inp.focus(); if (canSpeak) stage.querySelector('#hear').onclick = () => speak(o.w);
     const go = () => { const v = C.norm(inp.value); if (!v) return; const fb = stage.querySelector('#fb');
-      if (v === C.norm(o.w)){ fb.className = 'fb good'; fb.innerHTML = `You got it! ${hl(o.w, o.c)} ✓`; inp.disabled = true; setTimeout(() => { i++; i < list.length ? look() : done(); }, 1100); }
+      if (v === C.norm(o.w)){ fb.className = 'fb good'; fb.innerHTML = `You got it! ${hl(o.w, o.c)} ✓`; inp.disabled = true; setTimeout(() => { i++; i < list.length ? look() : fin(); }, 1100); }
       else { tries++; fb.className = 'fb bad'; if (tries < 2){ fb.textContent = 'Not quite. Picture the word and try once more.'; inp.select(); } else { fb.textContent = 'Let’s look again.'; setTimeout(look, 1100); } } };
     stage.querySelector('#ck').onclick = go; inp.onkeydown = e => { if (e.key === 'Enter') go(); };
   };
   look();
 }
 function boss(stage, p, replay, idx){
-  const list = (PICK[p.id] || (PICK[p.id] = pickWords(p))).boss; let i = 0; const res = [];
-  stage.innerHTML = `<div class="center"><div class="emo">🐉</div><h3>Boss round!</h3><p>Spell ${list.length} new words that use this pattern, with no peeking. Get ${list.length-1} right to master it.</p><div class="row"><button class="btn" id="start">I’m ready</button></div></div>`;
-  stage.querySelector('#start').onclick = () => draw();
+  const N = 5, test = !replay && !ST.pr[p.id], need = test ? N : N - 1; let list = [], i = 0, t0 = 0; const res = [];
+  if (test && ST.nt[p.id]){ stage.innerHTML = `<div class="center"><div class="emo">🐉</div><h3>Practice first</h3><p>You’ve used your one try at testing out. Finish the Practice step, then come back and face the boss.</p><div class="row"><button class="btn" id="pr">Go to Practice</button></div></div>`; stage.querySelector('#pr').onclick = () => mission(p, 2, false); return; }
+  stage.innerHTML = `<div class="center"><div class="emo">🐉</div><h3>${test ? 'Test out?' : 'Boss round!'}</h3><p>Spell ${N} words that use this pattern, with no peeking. Get ${test ? 'all ' + N : need} right to master it.</p>${test ? '<p class="muted">Practice first and you only need 4. You get one try at testing out.</p>' : ''}${replay ? '' : '<p class="muted">Finish it in one go. If you leave, you’ll need to practice again.</p>'}<div class="row"><button class="btn" id="start">I’m ready</button>${test ? '<button class="btn ghost" id="pr">Practice first</button>' : ''}</div></div>`;
+  if (test) stage.querySelector('#pr').onclick = () => mission(p, 2, false);
+  stage.querySelector('#start').onclick = () => { list = bossWords(p); t0 = Date.now(); if (!replay){ ST.nt[p.id] = 1; delete ST.pr[p.id]; save(); } app.querySelectorAll('.step').forEach(b => b.disabled = true); draw(); };
   const draw = () => { const o = list[i];
     stage.innerHTML = `<p class="count">Boss word ${i+1} of ${list.length}</p>
       <div class="row">${canSpeak?'<button class="say" id="hear">🔊 Hear it</button>':''}</div>${blankSentence(o)}
       ${!canSpeak && !o.s ? `<p class="muted center">Ask a grown-up to read this word to you: <b>${esc(o.w)}</b></p>` : ''}
-      <div class="row"><input class="spell" id="in" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="spell the word"></div>
+      <div class="row"><input class="spell" id="in" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="spell the word"></div>
       <div class="row"><button class="btn" id="ck">Lock it in</button></div><div class="fb" id="fb"></div>`;
     if (canSpeak){ stage.querySelector('#hear').onclick = () => dictate(o); setTimeout(() => dictate(o), 250); }
     const inp = stage.querySelector('#in'); inp.focus();
     const go = () => { const v = inp.value.trim(); if (!v) return; const ok = C.norm(v) === C.norm(o.w); res.push({o, v, ok});
       const fb = stage.querySelector('#fb'); inp.disabled = true;
       fb.className = 'fb ' + (ok ? 'good' : 'bad'); fb.innerHTML = ok ? 'Hit! ✓' : `Miss. It’s spelled <b>${hl(o.w, o.c)}</b>`;
-      setTimeout(() => { i++; i < list.length ? draw() : result(); }, ok ? 900 : 2200); };
-    stage.querySelector('#ck').onclick = go; inp.onkeydown = e => { if (e.key === 'Enter') go(); };
+      setTimeout(() => { if (!stage.isConnected) return; i++; i < list.length ? draw() : result(); }, ok ? 900 : 2200); stage.querySelector('#ck').disabled = true; };
+    stage.querySelector('#ck').onclick = go; inp.onkeydown = e => { if (e.key === 'Enter' && !inp.disabled) go(); };
   };
   const result = () => {
-    const score = res.filter(r => r.ok).length, pass = score >= list.length - 1, missed = res.filter(r => !r.ok).map(r => `${r.o.w}→${r.v}`).join(', ');
+    const score = res.filter(r => r.ok).length, pass = score >= need, missed = res.filter(r => !r.ok).map(r => `${r.o.w}→${nc(r.v)}`).join(', ');
     let up = 0;
     if (!replay){
-      ST.st[idx] = pass ? 3 : 2; if (pass) ST.stars++; save();
-      send({event:'mission', pattern:`${p.id} ${p.name}`, score:`${score}/${list.length}`, missed, details: pass ? 'mastered' : 'try again later'});
+      ST.st[idx] = pass ? 3 : 2; if (pass){ ST.stars++; countBadge('a'); ST.cb[p.id] = {due: dayNo() + 3, n: 0}; } save();
+      send({event:'mission', pattern:`${p.id} ${p.name}`, score:`${score}/${list.length}${test ? ', test-out' : ''}, ${mins(t0)}`, missed, details: pass ? 'mastered' : 'try again later'});
       up = levelUpIfDone();
     }
     stage.innerHTML = `<div class="center"><div class="emo pop">${pass ? (up ? '🏆' : '🏅') : '💪'}</div>
       <h3>${pass ? `Boss defeated! ${score} of ${list.length}` : `${score} of ${list.length}. So close!`}</h3>
-      <p>${replay ? 'Nice practice!' : pass ? `You earned the <b>${esc(p.name)}</b> badge.${up ? ` <br><b>Level ${up} complete!</b> The Level ${up+1} Check is waiting for you.` : ''}` : 'This mission will come back later with new words. You’ve got this!'}</p>
+      <p>${replay ? 'Nice practice!' : pass ? `You earned the <b>${esc(p.name)}</b> badge.${up ? ` <br><b>Level ${up} complete!</b> ${gateLv() >= 0 ? `Earn Master Missions to open the Level ${up+1} Check.` : `The Level ${up+1} Check is waiting for you.`}` : ''}` : 'This mission will come back later with different words. Do the Practice step first next time. You’ve got this!'}</p>
       <div class="row"><button class="btn" id="h">Back to my missions</button></div></div>`;
     stage.querySelector('#h').onclick = home;
-    PICK[p.id] = null;
   };
+}
+
+// ── Master Missions, mixed bosses and comeback checks ──
+const mins = t => { const s = Math.round((Date.now() - t) / 1000); return s < 60 ? s + ' sec' : Math.round(s / 60) + ' min'; };
+const starRow = n => '⭐'.repeat(n) + '☆'.repeat(3 - n);
+const nc = s => String(s).replace(/[,;→|]/g, ' ').trim();          // keeps the results Sheet easy to read
+const short = q => q.length > 80 ? q.slice(0, 80) + '…' : q;
+const INPUT = 'autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"';
+
+function comebackCard(){
+  const d = dueList(); if (!d.length || ST.cbd === dayNo()) return '';
+  const n = Math.min(4, d.length);
+  return `<h2>🪃 Comeback check</h2><div class="missions"><button class="mcard big" id="cb"><span class="tag">Do this first</span><h3>Do you still know ${n === 1 ? 'this pattern' : 'these ' + n + ' patterns'}?</h3><span class="sub">${n * 2} words from ${n === 1 ? 'a badge' : 'badges'} you already earned.${deepOpen().length ? ' Master Missions open when you finish.' : ''}</span></button></div>`;
+}
+const gated = () => !DEMO && dueList().length > 0 && ST.cbd !== dayNo();
+function deepCards(){
+  const gate = gated(), lim = full2();
+  return deepOpen().slice(0, 2).map(x => { const boss = !!x.words, w = !DEMO && ST.wait[x.id] >= dayNo(), run = ST.run[x.id];
+    return `<button class="mcard ${boss ? 'boss' : 'deep'}" data-deep="${x.id}" ${gate || lim || w ? 'disabled' : ''}><span class="emo">${x.emoji}</span><span class="tag">${w || lim ? 'Back tomorrow' : gate ? 'After your comeback check' : run ? 'Keep going' : boss ? 'Mixed boss' : 'Master Mission'}</span><h3>${esc(x.name)}</h3><span class="sub">${esc(w ? 'Sleep on it. New puzzles will be ready tomorrow.' : boss ? 'New words and whole sentences, with no clue which pattern each one needs. 7 of 8 wins.' : x.blurb)}</span></button>`; });
+}
+function shell(x, sub){ app.innerHTML = `<button class="back">← My missions</button><div class="panel"><div style="display:flex;align-items:center;gap:12px"><span style="font-size:2.4rem">${x.emoji}</span><div><h2 style="margin:0">${esc(x.name)}</h2><div class="muted">${esc(sub)}</div></div></div><div id="stage" style="margin-top:18px"></div></div>`;
+  app.querySelector('.back').onclick = home; markDay(); window.scrollTo(0, 0); return app.querySelector('#stage'); }
+const dots = (run, n) => `<div class="dots">${Array.from({length: n}, (_, j) => `<i class="${j < run.r.length ? 'p' + run.r[j].pt : j === run.i ? 'cur' : ''}"></i>`).join('')}</div>`;
+
+// The place inside a mission is saved, so leaving can't swap a hard puzzle for a new one.
+function deep(id, again){
+  const x = X.BY[id], isBoss = !!x.words;
+  if (!again && !DEMO && (gated() || full2() || ST.wait[id] >= dayNo())){ home(); return; }
+  const stage = shell(x, isBoss ? 'Mixed boss' : x.blurb);
+  const begin = () => { if (!ST.run[id]){ const ks = (isBoss ? X.bossSet : X.masterSet)(id, ST.seen); ST.seen = ST.seen.filter(k => !ks.includes(k)).concat(ks);
+      ST.run[id] = {ks, i: 0, r: [], t: Date.now()}; save(); } (isBoss ? bossRun : masterRun)(stage, x); };
+  if (ST.run[id]){ begin(); return; }
+  stage.innerHTML = `<div class="center"><div class="emo">${x.emoji}</div>${isBoss
+    ? `<h3>5 new words and 3 sentences. One try each.</h3><p>You’ve never practiced these words here, but you know their patterns. Get 7 of 8 right to win.</p>${canSpeak ? '<p class="muted">Turn your sound on.</p>' : '<p class="muted">You’ll need a grown-up to read to you.</p>'}`
+    : `<h3>5 puzzles, 2 points each</h3><p>Solve it on the first try with no hint for 2 points. With a hint or a second try, it’s 1 point. You need 7 points and a good explanation to earn the badge.</p>`}
+    <p class="muted">Being stuck for a while is normal here. If you leave, your place is saved.</p><div class="row"><button class="btn" id="go">Start</button></div></div>`;
+  stage.querySelector('#go').onclick = begin;
+}
+const qText = p => p.t === 'fix' ? 'Fix: ' + X.fixTokens(p.s).map(t => t.w + t.tail).join(' ') : p.q;
+
+function masterRun(stage, x){
+  const run = ST.run[x.id], N = run.ks.length;
+  if (run.i >= N){ explain(stage, x); return; }
+  const p = X.get(run.ks[run.i]), c = run.c = run.c || {tries: 0, hint: 0, v: []};
+  const next = () => { run.i++; run.c = null; save(); masterRun(stage, x); };
+  let body = '';
+  if (p.t === 'type') body = `<div class="prompt long">${esc(p.q)}</div><div class="row"><input class="spell" id="in" aria-label="Your answer" ${INPUT} placeholder="type the word"></div>`;
+  if (p.t === 'pick'){ c.o = c.o || shuffle([0, 1, 2, 3]); save(); body = `<div class="prompt long">${esc(p.q)}</div>${c.o.map(i => `<button class="choice" data-o="${i}">${esc(p.o[i])}</button>`).join('')}`; }
+  const toks = p.t === 'fix' ? X.fixTokens(p.s) : null;
+  if (toks){ c.e = c.e || {}; body = `<p class="count">Two words in this sentence are wrong. Tap a word to fix its spelling.</p><div class="passage" id="ps"></div>`; }
+  stage.innerHTML = `${dots(run, N)}<p class="count">Puzzle ${run.i + 1} of ${N}</p>${body}
+    <div class="row">${p.t === 'pick' ? '' : '<button class="btn" id="ck">Check</button>'}<button class="btn ghost" id="hb">💡 Hint (costs 1 point)</button></div><div id="hz"></div><div class="fb" id="fb"></div>`;
+  const fb = stage.querySelector('#fb'), hb = stage.querySelector('#hb'), inp = stage.querySelector('#in');
+  const showHint = () => { stage.querySelector('#hz').innerHTML = `<div class="hint">💡 ${esc(p.hint)}</div>`; hb.remove(); };
+  if (c.hint) showHint(); else hb.onclick = () => { c.hint = 1; save(); showHint(); };
+  if (c.tries === 1){ fb.className = 'fb bad'; fb.textContent = 'You have one more try on this puzzle.'; }
+  const answer = `<b>${esc(p.a[0])}</b>`;
+  const done = html => { stage.querySelectorAll('#in,#ck,#hb,.choice,.tok,.passage input').forEach(e => e.disabled = true);
+    fb.innerHTML = html + `<div class="how">${esc(p.how)}</div><div class="row"><button class="btn" id="nx">${run.i + 1 < N ? 'Next puzzle →' : 'Last step →'}</button></div>`; const b = stage.querySelector('#nx'); b.onclick = next; b.focus(); };
+  const judge = (ok, v, extra) => { c.v.push(v);
+    if (ok){ const pt = c.hint || c.tries ? 1 : 2; run.r.push({pt, v: c.v.slice(), h: c.hint}); save(); fb.className = 'fb good'; done(`Yes! ✓ +${pt}`); return; }
+    c.tries++; fb.className = 'fb bad';
+    if (c.tries < 2){ save(); fb.textContent = (extra || 'Not yet. Look at the question again.') + ' One more try.'; if (inp) inp.select(); }
+    else { run.r.push({pt: 0, v: c.v.slice(), h: c.hint}); save(); done(p.t === 'fix' ? `It should say: ${answer}` : `The answer is ${answer}.`); } };
+  if (toks) passage(stage.querySelector('#ps'), toks, c);
+  if (run.r.length > run.i){ const pt = run.r[run.i].pt; fb.className = 'fb ' + (pt ? 'good' : 'bad'); done(pt ? 'You solved this one.' : `The answer is ${answer}.`); return; }
+  if (p.t === 'type'){ inp.focus(); const go = () => { const v = C.norm(inp.value); if (!v) return; judge(p.a.some(a => C.norm(a) === v), inp.value.trim().slice(0, 40)); };
+    stage.querySelector('#ck').onclick = go; inp.onkeydown = e => { if (e.key === 'Enter' && !inp.disabled) go(); }; }
+  if (p.t === 'pick') stage.querySelectorAll('.choice').forEach(b => { if (c.v.includes(p.o[+b.dataset.o])) b.disabled = true;
+    b.onclick = () => { const i = +b.dataset.o; b.classList.add(i === 0 ? 'on' : 'no'); b.disabled = true; judge(i === 0, p.o[i]); }; });
+  if (toks) stage.querySelector('#ck').onclick = () => {
+    const now = toks.map((t, i) => c.e[i] != null ? c.e[i] : t.w);
+    if (!Object.keys(c.e).some(i => C.norm(c.e[i]) !== C.norm(toks[i].w))){ fb.className = 'fb bad'; fb.textContent = 'Tap a word that looks wrong, then type it the right way.'; return; }
+    const wrong = toks.map((t, i) => C.norm(now[i]) !== C.norm(t.r) ? i : -1).filter(i => i >= 0), fixed = toks.filter((t, i) => t.bad && C.norm(now[i]) === C.norm(t.r)).length, broke = wrong.some(i => !toks[i].bad);
+    judge(!wrong.length, toks.map((t, i) => t.bad || C.norm(now[i]) !== C.norm(t.w) ? now[i] : '').filter(Boolean).join(' + '),
+      broke ? 'One of the words you changed was already right.' : fixed === 1 ? 'You fixed one of the two.' : 'Neither mistake is fixed yet.'); };
+}
+function passage(el, toks, c){
+  const draw = focus => { el.innerHTML = toks.map((t, i) => c.e[i] != null ? `<input data-i="${i}" value="${esc(c.e[i])}" aria-label="Fix ${esc(t.w)}" ${INPUT} style="width:${Math.max(4, t.w.length + 3)}ch">${esc(t.tail)}` : `<button class="tok" data-i="${i}">${esc(t.w)}</button>${esc(t.tail)}`).join(' ');
+    el.querySelectorAll('.tok').forEach(b => b.onclick = () => { Object.keys(c.e).forEach(k => { if (C.norm(c.e[k]) === C.norm(toks[k].w)) delete c.e[k]; }); c.e[b.dataset.i] = toks[+b.dataset.i].w; save(); draw(b.dataset.i); });
+    el.querySelectorAll('input').forEach(n => { n.oninput = () => { c.e[n.dataset.i] = n.value; save(); }; if (n.dataset.i === focus){ n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }); };
+  draw();
+}
+
+const MADE = /^(glipping|frabed|blemmies|skrayed|plifting|troshes|snudge|pletch|droach|gloin|sploy|redax|wugless|ploniest|sprader|unfleem)$/; // invented words stay out of the teacher page's practice list
+const ASKS = ['What rule or clue did you use? Teach it to a second grader.', 'What mistake might someone make on this one? How would you help them see it?', 'How do you know your answer is right? Convince someone who doesn’t believe you.', 'What other word works the same way? Explain how the two words are alike.'];
+function explain(stage, x){
+  const run = ST.run[x.id], pts = run.r.reduce((a, b) => a + b.pt, 0);
+  if (pts < 7){ finish(stage, x, pts, ''); return; }
+  if (run.ask == null){ run.ask = Math.floor(Math.random() * ASKS.length); save(); }
+  const ps = run.ks.map(X.get), ok = ps.map((p, i) => i).filter(i => run.r[i].pt); let sel = run.sel != null ? run.sel : null;
+  stage.innerHTML = `${dots(run, ps.length)}<div class="center"><h3>${pts} of 10 points. Now explain one.</h3></div><p>Choose a puzzle you solved:</p>
+    ${ok.map(i => `<button class="choice ${sel === i ? 'on' : ''}" data-c="${i}">${esc(qText(ps[i]))} ${ps[i].t === 'fix' ? '' : `<b>${esc(ps[i].a[0])}</b>`}</button>`).join('')}
+    <p><label for="why"><b>${esc(ASKS[run.ask])}</b></label></p><textarea class="ans" id="why" placeholder="Write at least 12 words. Mr. AB will read this.">${esc(run.txt || '')}</textarea>
+    <div class="row"><button class="btn" id="sv">Finish</button></div><div class="fb" id="fb"></div>`;
+  const ta = stage.querySelector('#why'); ta.oninput = () => { run.txt = ta.value; save(); };
+  stage.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { sel = run.sel = +b.dataset.c; save(); stage.querySelectorAll('[data-c]').forEach(o => o.classList.toggle('on', o === b)); });
+  stage.querySelector('#sv').onclick = () => { const t = ta.value.trim().replace(/\s+/g, ' '), fb = stage.querySelector('#fb'), w = t.split(' '); fb.className = 'fb bad';
+    if (sel == null){ fb.textContent = 'Choose which puzzle you’re explaining.'; return; }
+    if (w.length < 12 || new Set(w.map(y => y.toLowerCase())).size < 8){ fb.textContent = 'Tell a little more. Use at least 12 words so a classmate could follow you.'; return; }
+    finish(stage, x, pts, `${ASKS[run.ask]} [${short(qText(ps[sel]))}] ${t.slice(0, 900)}`); };
+}
+function finish(stage, x, pts, why){
+  const run = ST.run[x.id], pass = pts >= 7, st = pts === 10 ? 3 : pts >= 8 ? 2 : 1, first = !ST.mm.includes(x.id), ps = run.ks.map(X.get);
+  const missed = ps.map((p, i) => p.t === 'type' && !MADE.test(p.a[0]) && run.r[i].pt < 2 && C.norm(run.r[i].v[0]) !== C.norm(p.a[0]) ? `${p.a[0]}→${nc(run.r[i].v[0])}` : '').filter(Boolean).join(', ');
+  const puz = ps.map((p, i) => run.r[i].pt < 2 ? `${short(qText(p))} → ${run.r[i].v.join(' / ')}${run.r[i].h ? ' (hint)' : ''}` : '').filter(Boolean).join(' ;; ');
+  award(x, pass, st, first);
+  send({event: 'master', pattern: `${x.id} ${x.name}`, score: `${pts}/10`, missed, details: `${pass ? 'earned' : 'not yet'}${first ? '' : ' (replay)'}, ${mins(run.t)}${puz ? ' | PUZZLES: ' + puz : ''}${why ? ' | EXPLAIN: ' + why : ''}`});
+  stage.innerHTML = `<div class="center"><div class="emo pop">${pass ? '🏅' : '💪'}</div><h3>${pass ? starRow(st) + ' ' : ''}${pts} of 10 points</h3><p>${pass ? `You earned <b>${esc(x.name)}</b>. Mr. AB will see your explanation.` : first ? 'These are hard, and you need 7 points. Think about the answers you just read. New puzzles will be ready tomorrow.' : 'Keep at it. Your badge is safe.'}</p><div class="row"><button class="btn" id="h">Back to my missions</button></div></div>`;
+  stage.querySelector('#h').onclick = home;
+}
+function award(x, pass, st, first){
+  delete ST.run[x.id];
+  if (pass){ if (first){ ST.mm.push(x.id); countBadge('b'); } const had = first ? 0 : (ST.ms[x.id] || 1); if (st > had){ ST.stars += st - had; ST.ms[x.id] = st; } }
+  else if (first) ST.wait[x.id] = dayNo();
+  save();
+}
+
+// One try per word, used by mixed bosses and comeback checks.
+function oneWord(stage, o, head, label, mark, next){
+  stage.innerHTML = `${head}<p class="count">${label}</p><div class="row">${canSpeak ? '<button class="say" id="hear">🔊 Hear it</button>' : ''}</div>${blankSentence(o)}
+    ${canSpeak ? '' : `<p class="muted center">Ask a grown-up to read this word to you, then cover it: <b>${esc(o.w)}</b></p>`}
+    <div class="row"><input class="spell" id="in" aria-label="Spell the word" ${INPUT} placeholder="spell the word"></div><div class="row"><button class="btn" id="ck">Lock it in</button></div><div class="fb" id="fb"></div>`;
+  if (canSpeak){ stage.querySelector('#hear').onclick = () => dictate(o); setTimeout(() => dictate(o), 250); }
+  const inp = stage.querySelector('#in'); inp.focus(); let used = false;
+  const go = () => { const v = inp.value.trim(); if (!v || used) return; used = true; const ok = C.norm(v) === C.norm(o.w), fb = stage.querySelector('#fb'); mark(ok, v.slice(0, 40)); inp.disabled = true; stage.querySelector('#ck').disabled = true;
+    fb.className = 'fb ' + (ok ? 'good' : 'bad');
+    if (ok){ fb.textContent = 'Yes! ✓'; setTimeout(() => { if (stage.isConnected) next(); }, 900); }
+    else { fb.innerHTML = `It’s spelled <b>${hl(o.w, o.c)}</b>. <div class="row"><button class="btn" id="nx">Next →</button></div>`; const b = stage.querySelector('#nx'); b.onclick = next; b.focus(); } };
+  stage.querySelector('#ck').onclick = go; inp.onkeydown = e => { if (e.key === 'Enter'){ e.preventDefault(); go(); } };
+}
+function oneSentence(stage, p, head, label, mark, next){
+  stage.innerHTML = `${head}<p class="count">${label}</p><p class="center" style="padding:0">Listen to the whole sentence, then write it. Play it as many times as you need.</p>
+    <div class="row">${canSpeak ? '<button class="say" id="hear">🔊 Hear the sentence</button>' : ''}</div>${canSpeak ? '' : `<p class="muted center">Ask a grown-up to read this to you, then cover it: <b>${esc(p.text)}</b></p>`}
+    <textarea class="ans" id="in" aria-label="Write the sentence" ${INPUT} style="min-height:90px"></textarea><div class="row"><button class="btn" id="ck">Lock it in</button></div><div class="fb" id="fb"></div>`;
+  if (canSpeak){ stage.querySelector('#hear').onclick = () => speak(p.text); setTimeout(() => speak(p.text), 250); }
+  const inp = stage.querySelector('#in'); inp.focus(); let used = false;
+  stage.querySelector('#ck').onclick = () => { const v = inp.value.trim(); if (!v || used) return;
+    const fb = stage.querySelector('#fb'), wds = C.norm(v).split(/[^a-z'-]+/), all = C.norm(p.text).split(/[^a-z'-]+/).filter(Boolean);
+    if (wds.filter(Boolean).length < all.length - 2){ fb.className = 'fb bad'; fb.textContent = 'It looks like some words are missing. Listen again and write the whole sentence.'; return; }
+    used = true; const miss = p.keys.filter(k => !wds.includes(k.toLowerCase())); mark(!miss.length, v.slice(0, 160), miss); inp.disabled = true; stage.querySelector('#ck').disabled = true;
+    fb.className = 'fb ' + (miss.length ? 'bad' : 'good'); fb.innerHTML = `${miss.length ? `Check ${miss.length === 1 ? 'this word' : 'these words'}: <b>${miss.map(esc).join(', ')}</b>` : 'Yes! Every pattern word is right. ✓'}<div class="how">${esc(p.text)}</div><div class="row"><button class="btn" id="nx">Next →</button></div>`; const b = stage.querySelector('#nx'); b.onclick = next; b.focus(); };
+}
+function bossRun(stage, x){
+  const run = ST.run[x.id], N = run.ks.length; run.i = run.r.length;
+  if (run.i >= N){ const sc = run.r.filter(r => r.pt).length, pass = sc >= 7, first = !ST.mm.includes(x.id);
+    const missed = run.ks.map((k, i) => { const p = X.get(k), r = run.r[i]; return r.pt ? '' : p.t === 'hear' ? `${p.w}→${nc(r.v)}` : r.m.map(w => `${w}→(in a sentence)`).join(', '); }).filter(Boolean).join(', ');
+    const said = run.ks.map((k, i) => { const p = X.get(k); return p.t === 'say' && !run.r[i].pt ? `${p.text} → ${run.r[i].v}` : ''; }).filter(Boolean).join(' ;; ');
+    award(x, pass, sc === 8 ? 3 : 2, first);
+    send({event: 'mixed', pattern: `${x.id} ${x.name}`, score: `${sc}/${N}`, missed, details: `${pass ? 'earned' : 'not yet'}${first ? '' : ' (replay)'}, ${mins(run.t)}${said ? ' | PUZZLES: ' + said : ''}`});
+    stage.innerHTML = `<div class="center"><div class="emo pop">${pass ? '🏆' : x.emoji}</div><h3>${pass ? `You beat ${esc(x.name)}! ${sc} of ${N}` : `${sc} of ${N}. ${esc(x.name)} wins today.`}</h3><p>${pass ? 'You spelled brand-new words by knowing how words work.' : first ? 'You need 7. Come back tomorrow for a rematch with different words.' : 'Your badge is safe.'}</p><div class="row"><button class="btn" id="h">Back to my missions</button></div></div>`;
+    stage.querySelector('#h').onclick = home; return; }
+  const p = X.get(run.ks[run.i]), head = dots({i: run.i, r: run.r.map(r => ({pt: r.pt ? 2 : 0}))}, N), next = () => bossRun(stage, x), mark = (ok, v, m) => { run.r.push({pt: ok ? 1 : 0, v, m}); save(); };
+  if (p.t === 'hear') oneWord(stage, {w: p.w, c: '', s: p.s}, head, `Word ${run.i + 1} of 5`, mark, next);
+  else oneSentence(stage, p, head, `Sentence ${run.i - 4} of 3`, mark, next);
+}
+function comeback(){
+  const x = {emoji: '🪃', name: 'Comeback check'};
+  if (!ST.run.cb){ const ids = dueList().slice(0, 4); ST.run.cb = {ids, ks: shuffle([].concat(...ids.map(id => { const p = S.patterns.find(q => q.id === id); return shuffle(p.words.concat(p.check)).filter((w, i, a) => a.findIndex(z => z.split('|')[0] === w.split('|')[0]) === i).slice(0, 2).map(w => [id, w]); }))), r: [], t: Date.now()}; save(); }
+  const run = ST.run.cb, stage = shell(x, 'Patterns you already earned, mixed up.'), N = run.ks.length;
+  const go = () => { const i = run.r.length; if (i < N){ oneWord(stage, C.parseWord(run.ks[i][1]), '', `Word ${i + 1} of ${N}`, (ok, v) => { run.r.push({ok, v}); save(); }, go); return; }
+    const out = run.ids.map(id => { const p = S.patterns.find(q => q.id === id), mine = run.ks.map((k, j) => [k, run.r[j]]).filter(([k]) => k[0] === id), sc = mine.filter(([, r]) => r.ok).length, ok = sc === 2, c = ST.cb[id] || {n: 0};
+      ST.cb[id] = ok ? {n: c.n + 1, due: dayNo() + 10} : {n: 0, due: dayNo() + 2};
+      send({event: 'comeback', pattern: `${id} ${p.name}`, score: `${sc}/2`, missed: mine.filter(([, r]) => !r.ok).map(([k, r]) => `${k[1].split('|')[0]}→${nc(r.v)}`).join(', '), details: ok ? (c.n + 1 >= 2 ? 'locked in' : 'still knows it') : 'needs a tune-up'});
+      return [p, ok, ST.cb[id].n]; });
+    delete ST.run.cb; ST.cbd = dayNo(); save(); const miss = out.filter(o => !o[1]);
+    stage.innerHTML = `<div class="center"><div class="emo pop">🪃</div><h3>Comeback check done</h3></div>${out.map(([p, ok, n]) => `<div class="tip"><b>${p.emoji} ${esc(p.name)}:</b> ${ok ? (n >= 2 ? 'locked in 🔒' : 'you still know it ✓') : 'needs a tune-up. It comes back in 2 days.'}</div>`).join('')}
+      <div class="row">${miss.length ? `<button class="btn" id="tu">Tune up ${esc(miss[0][0].name)}</button>` : ''}<button class="btn ${miss.length ? 'ghost' : ''}" id="h">Back to my missions</button></div>`;
+    stage.querySelector('#h').onclick = home; if (miss.length) stage.querySelector('#tu').onclick = () => mission(miss[0][0], 0, true); };
+  go();
 }
 home();
 })();
