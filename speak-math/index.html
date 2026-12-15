@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow"><title>Speak Math</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;800&display=swap" rel="stylesheet">
+<style>:root{--accent:#0f7b8a;--accent-soft:#e0f2f4;--ink:#1f2433;--muted:#5d6475;--bg:#f6f8f3;--card:#fff;--line:#d9dfd3;--good:#17713f;--goodbg:#e3f6ea;--bad:#b23a08;--badbg:#fdeee4;--gold:#8a6400;--goldbg:#fff4cf}
+*{box-sizing:border-box}
+body{margin:0;font-family:Lexend,"Trebuchet MS",system-ui,sans-serif;color:var(--ink);background:var(--bg);font-size:18px;line-height:1.5}
+button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+h1,h2,h3{line-height:1.2;text-wrap:balance}
+.btn{background:var(--accent);color:#fff;border:2px solid var(--accent);border-radius:14px;padding:10px 20px;font-weight:600}
+.btn.ghost{background:#fff;color:var(--accent)}.btn[disabled]{opacity:.5;cursor:default}
+.linkbtn{background:none;border:none;color:var(--accent);text-decoration:underline;padding:4px 0}
+.muted{color:var(--muted)}.small{font-size:.88rem}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.tw{overflow-x:auto}
+table.pf{width:100%;border-collapse:collapse;background:#fff;margin:10px 0}
+.pf th{font-size:.85rem;text-align:left;color:var(--muted);font-weight:600;padding:6px 10px;border-bottom:2px solid var(--line)}
+.pf td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}
+.pf .n{width:3.2em;color:var(--muted)}.pf .m{font-weight:600;width:48%}
+.lab{font-weight:600;font-size:.9rem;color:var(--muted);margin-top:12px}
+.say{margin:2px 0 8px;white-space:pre-wrap;overflow-wrap:anywhere}
+.verdict{font-weight:600;background:var(--accent-soft);border-radius:10px;padding:6px 12px;display:inline-block;margin:6px 0}
+details.rev summary{cursor:pointer;color:var(--accent);font-weight:600}
+
+.wrap{max-width:920px;margin:0 auto;padding:22px 18px 70px}
+.hero{background:var(--accent);color:#fff;border-radius:24px;padding:24px 28px}
+.hero h1{margin:0;font-size:2.1rem;font-weight:800}.hero p{margin:6px 0 0;max-width:38em}
+.hero .linkbtn{color:#fff}
+h2{font-size:1.35rem;margin:2rem 0 .2rem}h2+p{margin:.1rem 0 .8rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:12px}
+.card{background:#fff;border:2px solid var(--line);border-radius:18px;padding:16px;text-align:left;display:flex;flex-direction:column;gap:4px}
+.card:hover{border-color:var(--accent)}.card b{font-size:1.08rem}
+.st{font-size:.86rem;font-weight:600;color:var(--muted)}.st.draft{color:var(--bad)}.st.sent{color:var(--good)}
+.st.model{color:var(--gold);background:var(--goldbg);border-radius:8px;padding:2px 8px;align-self:flex-start}
+.panel{background:#fff;border:2px solid var(--line);border-radius:22px;padding:22px;margin-top:14px}
+.panel h3{margin:0 0 6px;font-size:1.15rem}
+.story{font-size:1.15rem;max-width:40em;margin:.4rem 0 0}
+.lines{display:grid;gap:8px;margin-top:12px}
+.ln{display:grid;grid-template-columns:2em 1.1fr 1fr;gap:10px;text-align:left;background:#fff;border:2px solid var(--line);border-radius:14px;padding:11px 14px;align-items:start}
+.ln i{font-style:normal;color:var(--muted)}.ln b{font-weight:600}
+.ln:hover{border-color:var(--accent)}.ln[aria-pressed=true]{border-color:var(--bad);background:var(--badbg)}
+.ln.ok{grid-template-columns:1fr;font-weight:600;text-align:center}.ln.ok[aria-pressed=true]{border-color:var(--good);background:var(--goodbg)}
+textarea,input[type=text]{width:100%;border:2px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff}
+textarea{min-height:92px;resize:vertical}textarea:focus,input:focus{outline:none;border-color:var(--accent)}
+.work{font-size:1.35rem;font-weight:600;background:var(--accent-soft);border-radius:14px;padding:14px 18px;margin-top:10px;overflow-wrap:anywhere}
+.keys{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}.key{border:2px solid var(--line);background:#fff;border-radius:10px;min-width:44px;min-height:44px;font-weight:600}
+.pr{display:grid;grid-template-columns:1.6em 1fr 1fr 2.4em;gap:8px;align-items:center;margin-bottom:8px}
+.pr.head{font-size:.88rem;font-weight:600;color:var(--muted);margin-bottom:4px}.pr .n{color:var(--muted)}
+.pr .x{background:none;border:none;color:var(--muted);font-size:1.3rem;min-height:44px}
+.coach{background:var(--goldbg);border-radius:14px;padding:12px 16px;margin-top:14px}.coach ul{margin:4px 0 0;padding-left:1.2em}
+.msg{font-weight:600;margin-top:12px;min-height:1.5em}.msg.bad{color:var(--bad)}.msg.good{color:var(--good)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}.two .panel{margin-top:0;min-width:0}
+.panel.gold{border-color:#e2bd4a;background:#fffdf5}
+.demo{background:var(--goldbg);text-align:center;padding:8px;font-weight:600;font-size:.9rem}
+@media(max-width:700px){.two{grid-template-columns:1fr}.ln{grid-template-columns:1.6em 1fr}.ln span{grid-column:2}.ln.ok{grid-template-columns:1fr}
+.pr{grid-template-columns:1.6em 1fr 2.4em}.pr .why{grid-column:2}.pr .x{grid-row:1;grid-column:3}.pr.head{display:none}.panel{padding:16px}}
+</style></head><body><div id="demo"></div><main class="wrap" id="app"></main>
+<script src="config.js"></script>
+<script>window.SM = (function(){
+const A = (id, title, story, who, lines, hint) => ({id, part:'A', title, story, who, lines, hint});
+const P = [
+A('P1','Dog treats','A musher packs 4 bags of treats and 6 loose treats on Monday. On Tuesday she packs 3 bags and 5 loose treats. Every bag holds the same number of treats. Write the simplest expression for all the treats she packed.','Nora',[['Let k = the number of treats in one bag.','I named my variable.'],['4k + 6 + 3k + 5','This is Monday plus Tuesday.'],['7k + 11','I put the bags together and the loose treats together.'],['18k','I added 7 and 11.']]),
+A('P2','Ice skating','A rink charges $6 to rent skates and $4 for each hour on the ice. Eli paid $26. How many hours did he skate?','Eli',[['Let h = the number of hours I skated.','I named my variable.'],['6h + 4 = 26','The two charges add up to $26.'],['6h = 22','I subtracted 4 from both sides.'],['h = 3⅔','I divided both sides by 6.']]),
+A('P3','Movie night','Three friends each buy a movie ticket and a $5 popcorn. Together they spend $51. How much does one ticket cost?','Tess',[['Let t = the cost of one ticket, in dollars.','I named my variable.'],['3(t + 5) = 51','Each friend buys one ticket and one popcorn.'],['3t + 5 = 51','I distributed the 3.'],['3t = 46','I subtracted 5 from both sides.'],['t = 15⅓','I divided both sides by 3.']]),
+A('P4','Gift boxes','A class packs 4 identical gift boxes. Each box holds some books and 3 puzzles. There are 40 items in all. How many books are in each box?','Omar',[['Let b = the number of books in one box.','I named my variable.'],['4(b + 3) = 40','There are 4 boxes, and each has b books and 3 puzzles.'],['b + 3 = 10','I divided both sides by 4.'],['b = 7','I subtracted 3 from both sides.']]),
+A('P5','Two savers','Ava has $40 and saves $5 each week. Ben has $12 and saves $9 each week. After how many weeks will they have the same amount of money?','Ben',[['Let w = the number of weeks.','I named my variable.'],['40 + 5w = 12 + 9w','Ava’s money is the same as my money.'],['28 + 5w = 9w','I subtracted 12 from both sides.'],['28 = 14w','I moved the 5w over to the other side.'],['w = 2','I divided both sides by 14.']],'If a line says “moved,” what does that really mean?'),
+A('P6','Art supplies','Mia has $50. She buys 2 art sets. Each set is a sketchbook and a $3 pen. She has $34 left. How much does one sketchbook cost?','Mia',[['Let s = the cost of one sketchbook, in dollars.','I named my variable.'],['50 − 2(s + 3) = 34','I start with $50 and take away 2 sets.'],['50 − 2s + 6 = 34','I distributed the 2.'],['56 − 2s = 34','I combined 50 and 6.'],['2s = 22','56 minus 22 is 34, so 2s must be 22.'],['s = 11','I divided both sides by 2.']]),
+A('P7','Snowstorm','Snow falls at a steady rate. After 2 hours there are 8 inches on the ground. After 6 hours there are 20 inches. How fast is the snow falling?','Leif',[['The points are (2, 8) and (6, 20).','x is hours and y is inches.'],['6 − 2 = 4 and 20 − 8 = 12','I found how much x and y changed.'],['slope = 4/12 = 1/3','I divided one change by the other.'],['The snow falls 1/3 inch each hour.','The slope is the speed.']],'Use the units to help you.'),
+A('P8','The marble jar','A class starts with some marbles in a jar and adds the same number each week. They have 7 marbles after week 1, 10 after week 2, and 13 after week 3. Write an equation for the number of marbles, y, after x weeks.','June',[['Let x = weeks and y = marbles in the jar.','I named my variables.'],['m = 3','The jar gains 3 marbles each week.'],['b = 7','7 is the first number of marbles.'],['y = 3x + 7','I put m and b into y = mx + b.']],'Test the equation with week 1.'),
+{id:'P9',part:'B',title:'Comic books',story:'Sam buys 3 comics for $8 each. He uses a $5 coupon and then pays $2 for shipping. How much does he pay?',who:'Sam',work:'3 × 8 = 24 − 5 = 19 + 2 = 21',q:'Read Sam’s work out loud, saying “is the same as” for every equals sign. Which parts are not true? Explain.',say:'Rewrite the work so that every equals sign tells the truth.'},
+{id:'P10',part:'B',title:'Three lockers',story:'Three lockers in a row have numbers that go up by 1. The three numbers add up to 72. What are the numbers?',who:'Kira',work:'72 − 3,  then 69 ÷ 3,  then 23!!',q:'Kira is right about the first locker, but she left out almost everything. What questions would a stranger ask her? Write at least two.',say:'Write the proof Kira should have written. Use all five grammar rules.'},
+{id:'P11',part:'C',title:'Two sledding hills',story:'Bear Hill charges $15 to get in and $3 for each ride. Moose Hill charges $5 to get in and $5 for each ride. For how many rides do the two hills cost the same? What is that cost?'},
+{id:'P12',part:'C',title:'The snow fort',story:'A snow fort wall grows by the same amount every hour. It is 9 inches tall after 2 hours and 15 inches tall after 4 hours. How tall was the wall at the start? Write an equation for its height, and use it to find the height after 10 hours.'},
+{id:'P13',part:'C',title:'Kai’s number trick',story:'Kai says, “Pick any number. Add 5. Multiply by 2. Subtract 10. You will always get double the number you picked.” Is Kai right? Trying a few numbers is not a proof. Write one that works for every number.'},
+{id:'P14',part:'D',title:'Stump your partner',story:'Write your own word problem and a solution with one hidden error. Make it a mistake a real person might make. Mr. AB can share the best ones for the class to solve.'}
+];
+const PARTS = {A:['Find the problem with the solution','Read each line like a sentence. Is it true? Does it follow from the line before?'],B:['Right answer, broken sentences','These answers are right, but a stranger couldn’t follow the work. Be the translator.'],C:['Your turn to speak','Write a complete proof. One true sentence on each line, with a reason beside it.'],D:['Stump your partner','Hide one error for a classmate to find.']};
+const RULES = [['Name your variable.','Start with “Let.” Say what the letter counts or measures.'],['Write one true sentence on each line.','If the two sides are not the same, do not put = between them.'],['Say why.','Give the reason for every move.'],['Check it in the story.','Put your answer back into the words of the problem.'],['Finish in English.','Answer the question in a full sentence, with units.']];
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// value of a numbers-only expression, or null if it has letters or doesn't parse
+function val(src){
+  const s = src.replace(/[×·∙*]/g,'*').replace(/÷/g,'/').replace(/[−–]/g,'-').replace(/[$,\s]/g,'');
+  if (!s || /[^0-9.+\-*/()]/.test(s)) return null;
+  let i = 0;
+  const prim = () => { if (s[i] === '-'){ i++; return -prim(); }
+    if (s[i] === '('){ i++; const v = sum(); if (s[i] !== ')') throw 0; i++; return v; }
+    const m = /^(\d+\.?\d*|\.\d+)/.exec(s.slice(i)); if (!m) throw 0; i += m[0].length; return +m[0]; };
+  const term = () => { let v = prim(); for (;;){ if (s[i] === '*'){ i++; v *= prim(); } else if (s[i] === '/'){ i++; v /= prim(); } else if (s[i] === '(') v *= prim(); else return v; } };
+  const sum = () => { let v = term(); while (s[i] === '+' || s[i] === '-'){ const o = s[i++]; const t = term(); v = o === '+' ? v + t : v - t; } return v; };
+  try { const v = sum(); return i === s.length && isFinite(v) ? v : null; } catch(e) { return null; }
+}
+// gentle coaching: never says whether the answer is right
+function coach(p, a){
+  const out = [], rows = (a.proof || []).filter(r => r[0].trim() || r[1].trim());
+  if (!rows.length) return out;
+  if (p.id !== 'P14') rows.forEach((r, n) => { const side = r[0].split('=');
+    for (let k = 0; k + 1 < side.length; k++){ const x = val(side[k]), y = val(side[k+1]);
+      if (x != null && y != null && Math.abs(x - y) > 0.006 * Math.max(1, Math.abs(x))){ out.push(`Line ${n+1} says “${side[k].trim()} is the same as ${side[k+1].trim()}.” Is that true?`); break; } } });
+  const noWhy = rows.map((r, n) => r[0].trim() && !r[1].trim() ? n + 1 : 0).filter(Boolean);
+  if (noWhy.length) out.push(`Say why: line ${noWhy.join(', ')} ${noWhy.length > 1 ? 'have' : 'has'} no reason.`);
+  const all = rows.map(r => r[0]).join(' ');
+  if (p.id !== 'P9' && /(^|[^a-z])[a-z]([^a-z]|$)/i.test(all.replace(/\b[aAI]\b/g,' ')) && !/\blet\b/i.test(all)) out.push('Did you name your variable with “Let”?');
+  if (p.id !== 'P1' && p.id !== 'P14'){ const last = rows[rows.length-1][0]; if ((last.match(/[A-Za-z]{2,}/g) || []).length < 3) out.push('Does your last line answer the question in a full English sentence?'); }
+  return out;
+}
+function proofTable(rows, who){
+  return `<table class="pf"><thead><tr><th class="n">Line</th><th>${who ? esc(who) + '’s math sentence' : 'Math sentence'}</th><th>${who ? esc(who) + '’s reason' : 'Why it is true'}</th></tr></thead><tbody>${rows.map((r, i) => `<tr><td class="n">${i+1}</td><td class="m">${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('')}</tbody></table>`;
+}
+const lineText = n => n === 0 ? 'Every line is true' : n ? `Line ${n} is the first to go wrong` : '';
+// one answer (a student's or a model) as HTML
+function answerHTML(p, a, hide){
+  let h = '';
+  if (a.story) h += `<div class="lab">The problem</div><p class="say">${esc(a.story)}</p>`;
+  if (p.part === 'A' && a.line != null) h += `<p class="verdict">${lineText(a.line)}</p>`;
+  if (a.explain) h += `<div class="lab">${p.id === 'P10' ? 'Questions a stranger would ask' : 'Explanation'}</div><p class="say">${esc(a.explain)}</p>`;
+  if ((a.proof || []).length) h += proofTable(a.proof);
+  if (p.part === 'D' && a.line) h += hide ? `<details class="rev"><summary>Show the hidden error</summary><p class="verdict">${lineText(a.line)}</p></details>` : `<p class="verdict">Hidden error: line ${a.line}</p>`;
+  return h;
+}
+return {P, BY:Object.fromEntries(P.map(p => [p.id, p])), PARTS, RULES, esc, val, coach, proofTable, answerHTML, lineText};
+})();
+</script>
+<script>
+(function(){
+const {P,BY,PARTS,RULES,esc,coach,proofTable,answerHTML} = SM, app = document.getElementById('app'), CFG = window.SPEAK_CONFIG || {};
+const DEMO = /[?&]demo/.test(location.search), NS = DEMO ? 'speak-demo-' : 'speak-math-';
+const mem = {}; // used if this browser blocks storage
+const LS = {get:(k,d)=>{ try { const v = localStorage.getItem(NS+k); return v == null ? (k in mem ? mem[k] : d) : JSON.parse(v); } catch(e){ return k in mem ? mem[k] : d; } }, set:(k,v)=>{ mem[k] = v; try { localStorage.setItem(NS+k, JSON.stringify(v)); } catch(e){} }, del:k=>{ delete mem[k]; try { localStorage.removeItem(NS+k); } catch(e){} }};
+let ME = LS.get('me', null), ANS = {}, MODELS = {}, cur = null, lastField = null;
+const keyOf = n => n.trim().toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+const open = () => { ANS = ME ? LS.get('a-' + ME.k, {}) : {}; };
+const save = () => LS.set('a-' + ME.k, ANS);
+open();
+if (DEMO) document.getElementById('demo').innerHTML = '<div class="demo">Demo: nothing is sent to the teacher.</div>';
+
+function loadModels(){ return new Promise(res => { const s = document.createElement('script'); s.src = 'models.js?t=' + Date.now();
+  s.onload = s.onerror = () => { s.remove(); MODELS = (window.SPEAK_MODELS && SPEAK_MODELS.models) || {}; res(); }; document.head.appendChild(s); }); }
+const has = id => (MODELS[id] || []).length > 0;
+
+function signin(){
+  app.innerHTML = `<div class="hero"><h1>Speak Math</h1><p>Math is a language. Today you’ll read other people’s math, find the sentence that isn’t true, and say it correctly.</p></div>
+  <form class="panel" id="f"><label for="nm"><b>Your first name and last initial</b></label><p class="muted small" style="margin:2px 0 8px">Type it the same way every time, like Sam P.</p>
+  <div class="row"><input type="text" id="nm" maxlength="30" autocomplete="off" style="flex:1;min-width:200px"><button class="btn">Start</button></div><div class="msg bad" id="e" role="alert"></div></form>`;
+  app.querySelector('#f').onsubmit = e => { e.preventDefault(); const n = app.querySelector('#nm').value.replace(/^[=+@\-\s]+/,'').replace(/\s+/g,' ').trim();
+    if (!/[a-z]\s+[a-z]/i.test(n)){ app.querySelector('#e').textContent = 'Type your first name, a space, and your last initial.'; return; }
+    ME = {n, k:keyOf(n)}; LS.set('me', ME); open(); home(); };
+  app.querySelector('#nm').focus();
+}
+function status(id){ const a = ANS[id]; 
+  if (a && a.sent) return (a.dirty ? '<span class="st draft">Changes not sent yet</span>' : '<span class="st sent">✓ Sent</span>') + (has(id) ? '<span class="st model">★ See the model</span>' : '');
+  if (a && filled(a)) return '<span class="st draft">Started, not sent</span>';
+  return `<span class="st">Not started</span>`; }
+const filled = a => a.line != null || (a.explain||'').trim() || (a.story||'').trim() || (a.proof||[]).some(r => r[0].trim() || r[1].trim());
+function home(){
+  cur = null; const n = P.filter(p => ANS[p.id] && ANS[p.id].sent).length;
+  app.innerHTML = `<div class="hero"><h1>Speak Math</h1><p>Hi, ${esc(ME.n)}. You’ve sent ${n} of ${P.length}. Start with any problem.</p><div class="row" style="margin-top:10px;gap:20px"><button class="linkbtn" id="how">How to speak math</button><button class="linkbtn" id="chk">Check for new models</button><button class="linkbtn" id="sw">Not ${esc(ME.n)}? Switch</button></div></div>
+  ${Object.keys(PARTS).map(k => `<h2>${PARTS[k][0]}</h2><p class="muted">${PARTS[k][1]}</p><div class="grid">${P.filter(p => p.part === k).map(p => `<button class="card" data-p="${p.id}"><b>${p.id.slice(1)}. ${esc(p.title)}</b>${status(p.id)}</button>`).join('')}</div>`).join('')}`;
+  app.querySelectorAll('[data-p]').forEach(b => b.onclick = () => problem(b.dataset.p));
+  app.querySelector('#how').onclick = how; app.querySelector('#sw').onclick = () => { ME = null; LS.del('me'); signin(); };
+  app.querySelector('#chk').onclick = async e => { e.target.textContent = 'Checking…'; await loadModels(); home(); };
+  scrollTo(0,0);
+}
+const rulesHTML = () => `<ol>${RULES.map(r => `<li><b>${r[0]}</b> ${r[1]}</li>`).join('')}</ol>`;
+function how(){
+  cur = null;
+  app.innerHTML = `<button class="linkbtn" id="b">← All problems</button><div class="panel"><h3>How to speak math</h3><p>An equation is a sentence, and the equals sign is its verb: it means “is the same as.” A proof is a paragraph that a stranger can read and believe without asking you a single question.</p>${rulesHTML()}</div>
+  <div class="panel"><h3>A proof that speaks clearly</h3><p>A taxi charges $4 to get in and $3 for each mile. Rosa’s ride cost $25. How many miles did she ride?</p>${proofTable([['Let m = the number of miles Rosa rode.','I am naming the number I don’t know.'],['3m + 4 = 25','$3 for each mile, plus $4 to get in, is the same as $25.'],['3m = 21','I subtracted 4 from both sides.'],['m = 7','I divided both sides by 3.'],['3(7) + 4 = 25','Check: 21 + 4 is 25, so the story works.'],['Rosa rode 7 miles.','This answers the question that was asked.']])}</div>`;
+  app.querySelector('#b').onclick = home; scrollTo(0,0);
+}
+const blank = () => ({line:null, explain:'', story:'', proof:[['',''],['',''],['','']]});
+function problem(id){
+  cur = id; const p = BY[id], a = ANS[id] || (ANS[id] = blank()); const i = P.indexOf(p);
+  const step = (() => { let n = 0; return () => ++n; })();
+  let h = `<button class="linkbtn" id="b">← All problems</button><div class="panel"><h3 style="font-size:1.4rem">${id.slice(1)}. ${esc(p.title)}</h3><p class="story">${esc(p.story)}</p>${p.work ? `<div class="lab">${esc(p.who)}’s work</div><div class="work">${esc(p.work)}</div>` : ''}</div>`;
+  if (p.part === 'A') h += `<div class="panel"><h3>${step()}. Tap the first line that goes wrong in ${esc(p.who)}’s solution</h3><p class="muted" style="margin:0">At least one problem in this part is completely correct.</p><div class="lines">${p.lines.map((l, n) => `<button class="ln" data-l="${n+1}" aria-pressed="${a.line === n+1}"><i>${n+1}</i><b>${esc(l[0])}</b><span>${esc(l[1])}</span></button>`).join('')}<button class="ln ok" data-l="0" aria-pressed="${a.line === 0}">Every line is true</button></div></div>
+    <div class="panel"><h3>${step()}. Explain why, in complete sentences</h3>${p.hint ? `<p class="muted" style="margin:0 0 8px">${esc(p.hint)}</p>` : ''}<textarea id="ex" aria-label="Your explanation" maxlength="1500">${esc(a.explain)}</textarea></div>`;
+  if (p.part === 'B') h += `<div class="panel"><h3>${step()}. ${esc(p.q)}</h3><textarea id="ex" aria-label="Your answer" maxlength="1500">${esc(a.explain)}</textarea></div>`;
+  if (p.part === 'D') h += `<div class="panel"><h3>${step()}. Write your word problem</h3><textarea id="st" aria-label="Your word problem" maxlength="1500">${esc(a.story)}</textarea></div>`;
+  const say = p.part === 'A' ? 'Say it correctly. If it’s already correct, prove it with a check' : p.part === 'B' ? p.say : p.part === 'C' ? 'Write your proof' : 'Write a solution with one hidden error';
+  h += `<div class="panel"><h3>${step()}. ${esc(say)}</h3>${p.part === 'A' ? `<button class="linkbtn" id="cp"></button>` : ''}<div class="keys" id="keys">${['=','+','−','×','÷','(',')','/','$'].map(k => `<button class="key" data-k="${k}">${k}</button>`).join('')}</div><div id="pr"></div><button class="btn ghost" id="add">Add a line</button></div>`;
+  if (p.part === 'D') h += `<div class="panel"><h3>${step()}. Which line has the hidden error?</h3><p class="muted" style="margin:0 0 8px">Classmates won’t see this until they choose to.</p><div class="row" id="hid"></div></div>`;
+  h += `<div id="coach" aria-live="polite"></div><div class="row" style="margin-top:18px"><button class="btn" id="send">${a.sent ? 'Send my new version' : 'Send to Mr. AB'}</button><span class="muted small">Your work saves on this device as you type.</span></div><div class="msg" id="m" role="status"></div><div id="model"></div>
+  <div class="row" style="justify-content:space-between;margin-top:26px">${i ? `<button class="linkbtn" id="pv">← ${esc(P[i-1].title)}</button>` : '<span></span>'}${i < P.length-1 ? `<button class="linkbtn" id="nx">${esc(P[i+1].title)} →</button>` : ''}</div>`;
+  app.innerHTML = h; const $ = s => app.querySelector(s);
+  const touch = () => { if (a.sent) a.dirty = true; save(); };
+  $('#b').onclick = home; if ($('#pv')) $('#pv').onclick = () => problem(P[i-1].id); if ($('#nx')) $('#nx').onclick = () => problem(P[i+1].id);
+  const good = () => p.part === 'A' ? (a.line > 1 ? p.lines.slice(0, a.line-1) : []) : [];
+  const copyBtn = () => { const c = $('#cp'); if (!c) return; const g = good(); c.hidden = !g.length; c.textContent = `Copy ${p.who}’s lines that come before it`; };
+  app.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { a.line = +b.dataset.l; app.querySelectorAll('[data-l]').forEach(x => x.setAttribute('aria-pressed', x === b)); touch(); copyBtn(); });
+  if ($('#ex')) $('#ex').oninput = e => { a.explain = e.target.value; touch(); };
+  if ($('#st')) $('#st').oninput = e => { a.story = e.target.value; touch(); };
+  copyBtn();
+  if ($('#cp')) $('#cp').onclick = () => { const mine = a.proof.filter(r => r[0].trim() || r[1].trim()); a.proof = good().map(r => r.slice()).concat(mine.length ? mine : [['',''],['','']]); touch(); rows(); };
+  function rows(focus){
+    $('#pr').innerHTML = `<div class="pr head"><span></span><span>Math sentence</span><span>Why it is true</span><span></span></div>` + a.proof.map((r, n) => `<div class="pr"><span class="n">${n+1}</span><input type="text" data-r="${n}" data-c="0" value="${esc(r[0])}" aria-label="Line ${n+1}, math sentence" maxlength="300" autocomplete="off" autocapitalize="off" spellcheck="false"><input class="why" type="text" data-r="${n}" data-c="1" value="${esc(r[1])}" aria-label="Line ${n+1}, why it is true" placeholder="because…" maxlength="300" autocomplete="off"><button class="x" data-x="${n}" aria-label="Remove line ${n+1}">×</button></div>`).join('');
+    $('#pr').querySelectorAll('input').forEach(q => { const r = +q.dataset.r, c = +q.dataset.c;
+      q.onfocus = () => { if (c === 0) lastField = q; };
+      q.oninput = () => { if (c === 0 && q.value.includes('*')){ const s = q.selectionStart; q.value = q.value.replace(/\*/g,'×'); q.setSelectionRange(s,s); } a.proof[r][c] = q.value; touch(); };
+      q.onkeydown = e => { if (e.key !== 'Enter') return; e.preventDefault(); if (c === 0) return $(`[data-r="${r}"][data-c="1"]`).focus(); if (r === a.proof.length-1){ a.proof.push(['','']); touch(); rows(r+1); } else $(`[data-r="${r+1}"][data-c="0"]`).focus(); }; });
+    $('#pr').querySelectorAll('.x').forEach(b => b.onclick = () => { a.proof.splice(+b.dataset.x, 1); if (!a.proof.length) a.proof.push(['','']); touch(); rows(); });
+    if ($('#hid')){ if (a.line > a.proof.length) a.line = null; $('#hid').innerHTML = a.proof.map((r, n) => `<button class="key" data-h="${n+1}" aria-pressed="${a.line === n+1}" style="${a.line === n+1 ? 'background:var(--accent);color:#fff;border-color:var(--accent)' : ''}">${n+1}</button>`).join('');
+      $('#hid').querySelectorAll('button').forEach(b => b.onclick = () => { a.line = +b.dataset.h; touch(); rows(); }); }
+    lastField = null; if (focus != null){ const q = $(`[data-r="${focus}"][data-c="0"]`); if (q) q.focus(); }
+  }
+  rows();
+  $('#add').onclick = () => { a.proof.push(['','']); touch(); rows(a.proof.length-1); };
+  $('#keys').querySelectorAll('button').forEach(b => { b.onmousedown = e => e.preventDefault(); b.onclick = () => { const q = lastField && lastField.isConnected ? lastField : $('[data-r][data-c="0"]'); const k = /[=+−×÷]/.test(b.dataset.k) ? ` ${b.dataset.k} ` : b.dataset.k, s = q.selectionStart, pre = q.value.slice(0,s).replace(/ $/, k[0] === ' ' ? '' : ' '); q.value = pre + k + q.value.slice(q.selectionEnd); const at = pre.length + k.length; q.focus(); q.setSelectionRange(at,at); q.oninput(); }; });
+
+  let warned = '';
+  $('#send').onclick = async () => {
+    const m = $('#m'), need = []; const pr = a.proof.filter(r => r[0].trim() || r[1].trim());
+    if (p.part === 'A' && a.line == null) need.push('tap a line, or “Every line is true”');
+    if ((p.part === 'A' || p.part === 'B') && a.explain.trim().length < 10) need.push('write your explanation');
+    if (p.part === 'D' && a.story.trim().length < 10) need.push('write your word problem');
+    if (!pr.some(r => r[0].trim())) need.push('write at least one math sentence');
+    if (p.part === 'D' && !a.line) need.push('choose the line with the hidden error');
+    if (need.length){ m.className = 'msg bad'; m.textContent = 'Before you send: ' + need.join(', and ') + '.'; return; }
+    const tips = coach(p, a), sig = JSON.stringify(tips);
+    if (tips.length && sig !== warned){ warned = sig; $('#coach').innerHTML = `<div class="coach"><b>Read it out loud first</b><ul>${tips.map(t => `<li>${esc(t)}</li>`).join('')}</ul><p style="margin:8px 0 0">Fix what you want to, then press Send again.</p></div>`; m.textContent = ''; $('#coach').scrollIntoView({block:'center'}); return; }
+    $('#send').disabled = true; m.className = 'msg'; m.textContent = 'Sending…';
+    const at = P14line(p, a), rec = {line:at, explain:a.explain.trim(), story:a.story.trim(), proof:pr.map(r => [r[0].trim(), r[1].trim()]), v:(a.v || 0) + 1, seen:!!a.seen};
+    const ok = await post(p, rec); $('#send').disabled = false;
+    if (!ok){ m.className = 'msg bad'; m.textContent = 'That didn’t send. Check the internet connection and press Send again. Your work is still saved here.'; return; }
+    a.sent = Date.now(); a.v = rec.v; a.dirty = false; save(); $('#coach').innerHTML = ''; $('#send').textContent = 'Send my new version';
+    m.className = 'msg good'; m.textContent = DEMO ? '✓ Done (demo, so nothing was sent).' : '✓ Sent to Mr. AB.';
+    await loadModels(); if (cur === id) showModel();
+  };
+  function showModel(){
+    const el = $('#model'); if (!el) return;
+    if (!a.sent){ el.innerHTML = has(id) ? '<p class="muted">★ A model solution is ready. It opens after you send your own answer.</p>' : ''; return; }
+    if (!has(id)){ el.innerHTML = '<p class="muted">When Mr. AB chooses a model solution, you’ll see it here next to yours.</p>'; return; }
+    if (!a.seen){ a.seen = true; save(); }
+    el.innerHTML = `<h2>Compare with the model</h2><p class="muted">What does the model say more clearly than yours? What do you say more clearly? You can change your answer above and send it again.</p><div class="two"><div class="panel"><h3>Yours</h3>${answerHTML(p, {...a, proof:a.proof.filter(r => r[0].trim() || r[1].trim())})}</div><div>${MODELS[id].map((x, n) => `<div class="panel gold" style="${n ? 'margin-top:14px' : ''}"><h3>★ Model solution${MODELS[id].length > 1 ? ' ' + (n+1) : ''}</h3>${answerHTML(p, x, true)}${x.note ? `<div class="lab">Why Mr. AB chose it</div><p class="say">${esc(x.note)}</p>` : ''}</div>`).join('')}</div></div>`;
+  }
+  showModel(); scrollTo(0,0);
+}
+// line numbers shift if blank rows are dropped, so re-point the hidden error
+function P14line(p, a){ if (p.part !== 'D' || !a.line) return a.line; return a.proof.slice(0, a.line).filter(r => r[0].trim() || r[1].trim()).length; }
+async function post(p, rec){
+  if (DEMO) return true; if (!CFG.formAction) return false;
+  const b = new URLSearchParams(), f = CFG.fields, put = (k, v) => f[k] && b.append(f[k], v);
+  put('student', ME.n); put('id', 'speak-' + ME.k); put('event', 'speak'); put('level', 'Speak Math'); put('pattern', `${p.id} ${p.title}`); put('details', JSON.stringify(rec));
+  try { await fetch(CFG.formAction, {method:'POST', mode:'no-cors', body:b}); return true; } catch(e){ return false; }
+}
+loadModels().then(() => { if (ME && !cur) home(); });
+ME ? home() : signin();
+})();
+</script></body></html>
