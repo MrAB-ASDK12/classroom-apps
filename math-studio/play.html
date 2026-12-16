@@ -1198,7 +1198,7 @@ const isM = id => ST.m.includes(M.BY_ID[id].i);
 const X = M.DEEP;
 const shortCode = () => M.encode(ST.m, ME.i);                       // the part the teacher page reads
 const codeNow = () => shortCode() + (ST.l2.length ? '-' + X.enc(ST.l2, ME.i) : '');
-const CAP1 = CFG.dailyBadges || 3, CAP2 = CFG.dailyMasters || 2;     // new badges allowed per day
+const CAP1 = CFG.dailyBadges || Infinity, CAP2 = CFG.dailyMasters || Infinity;     // no daily badge limit, unless config.js sets one
 const dayNo = () => { const d = new Date(); return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); };
 const DEMO_FREE = !!ME.d;                                            // the demo has no daily limits
 // Fills in anything an older save doesn't have, and schedules comeback checks for badges already earned.
