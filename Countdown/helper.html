@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Countdown Clip Helper</title>
+<style>
+  :root{--bg:#0b1630;--panel:#13234a;--panel2:#1a2f5f;--line:#2b4a8a;--tile:#1f55c9;--tile-edge:#5d8cff;--red:#d62839;
+    --gold:#ffc93c;--ink:#f4f7ff;--muted:#a9b8dd;--green:#2fbf71}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  [hidden]{display:none!important}
+  button,input,textarea{font:inherit}
+  button{cursor:pointer}
+  :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+  header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:12px 20px;background:#08102a;border-bottom:1px solid var(--line)}
+  h1{font-size:22px;margin:0} h1 span{color:var(--gold)}
+  #hello{color:var(--muted);margin-left:auto}
+  #hello b{color:var(--ink)}
+  main{display:grid;grid-template-columns:250px minmax(320px,400px) minmax(380px,1fr);gap:18px;padding:18px 20px;align-items:start}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;min-width:0}
+  #list{max-height:calc(100vh - 100px);overflow:auto;padding:8px}
+  .item{display:flex;gap:10px;width:100%;text-align:left;color:var(--ink);background:none;border:1px solid transparent;border-radius:10px;padding:9px 8px;font-size:14px}
+  .item:hover,.item.on{background:var(--panel2)} .item.on{border-color:var(--tile-edge)}
+  .dot{flex:none;width:44px;height:24px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;background:#0d1a3a;border:1px solid var(--line)}
+  .done .dot{background:#0e5a3b;border-color:var(--green)} .flag .dot{background:#4a3a06;border-color:var(--gold)}
+  .item small{display:block;color:var(--muted);font-size:13px}
+  iframe{width:100%;height:min(720px,calc(100vh - 190px));min-height:480px;border:0;border-radius:12px;background:#fff}
+  .sub{color:var(--muted);font-size:14px;margin:0 0 10px;line-height:1.45}
+  a{color:#9dbbff}
+  h2{margin:0 0 6px;font-size:20px}
+  label{display:block;font-size:15px;font-weight:600;margin:16px 0 6px}
+  label span{font-weight:400;color:var(--muted)}
+  input,textarea{background:#0d1a3a;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px}
+  ::placeholder{color:#7f92c4}
+  .nums{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+  .nums input{width:100%;text-align:center;font-size:24px;font-weight:700;padding:10px 2px}
+  #target{width:140px;text-align:center;font-size:26px;font-weight:700;color:var(--gold)}
+  #steps{width:100%;min-height:150px;font:20px/1.5 ui-monospace,Menlo,Consolas,monospace}
+  #why{width:100%;min-height:60px}
+  #check{margin-top:10px;font-size:15px;line-height:1.7}
+  .ok{color:#5fdc98}.err{color:#ff9ba4}.warn{color:var(--gold)}
+  .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+  .btn{background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px 16px}
+  .btn:hover{border-color:var(--tile-edge)}
+  .btn.go{background:var(--gold);color:#1b1400;border-color:#ffe08a;font-weight:800}
+  .btn:disabled{opacity:.45;cursor:default}
+  #flagBox{margin-top:14px;border-top:1px solid var(--line)}
+  #msg{max-width:520px;margin:12vh auto;padding:28px;font-size:18px;line-height:1.5}
+  #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);padding:12px 20px;border-radius:10px;font-weight:700;background:#0e5a3b;border:1px solid var(--green);opacity:0;transition:opacity .2s;pointer-events:none}
+  #toast.show{opacity:1} #toast.bad{background:#7a0f19;border-color:var(--red)}
+  @media (max-width:1120px){main{grid-template-columns:minmax(300px,380px) minmax(0,1fr)} #list{grid-column:1/-1;max-height:170px}}
+  @media (max-width:760px){main{grid-template-columns:minmax(0,1fr);padding:12px} .nums{gap:5px}}
+</style>
+</head>
+<body>
+<header><h1>Countdown <span>Clip Helper</span></h1><div id="hello"></div></header>
+<div class="card" id="msg">Loading the clips…</div>
+<main id="work" hidden>
+  <section class="card" id="list" aria-label="Clips"></section>
+  <section class="card">
+    <iframe id="vid" title="Instagram video" allow="autoplay; encrypted-media; fullscreen" scrolling="no"></iframe>
+    <p class="sub" style="margin:10px 0 0">Pause it whenever you need to. <a id="ig" target="_blank" rel="noopener">Open on Instagram ↗</a></p>
+  </section>
+  <section class="card">
+    <h2 id="title"></h2>
+    <p class="sub" id="clue"></p>
+    <p id="lockNote" class="ok" hidden>This clip is finished, so it can't be changed here.</p>
+    <p id="flagNote" class="warn" hidden></p>
+    <form id="form" autocomplete="off">
+      <label id="numLbl">The six numbers <span>left to right, as they sit on the board</span></label>
+      <div class="nums" id="nums" role="group" aria-labelledby="numLbl"></div>
+      <label for="target">Target</label>
+      <input id="target" inputmode="numeric" maxlength="3">
+      <label for="steps">Acer's working <span>one step per line. Type x for times and / for divide.</span></label>
+      <textarea id="steps" spellcheck="false" placeholder="75 x 3 = 225&#10;225 + 8 = 233"></textarea>
+      <div id="check" aria-live="polite"></div>
+      <div class="row" id="btns">
+        <button class="btn go" id="save">Save and go to the next clip</button>
+        <button class="btn" type="button" id="flagBtn">I can't finish this one</button>
+      </div>
+    </form>
+    <div id="flagBox" hidden>
+      <label for="why">What's the problem? <span>Mr. AB will read this.</span></label>
+      <textarea id="why" maxlength="300" placeholder="The video won't play, or it's a letters game"></textarea>
+      <div class="row"><button class="btn go" id="flagSend">Send and skip this clip</button><button class="btn" id="flagCancel">Never mind</button></div>
+    </div>
+  </section>
+</main>
+<div id="toast" role="status"></div>
+<script>
+const $ = s => document.querySelector(s);
+const KEY="countdown-helper-link", DRAFTS="countdown-helper-drafts";
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+
+/* ============ Maths: check a solution ============ */
+const OPS = {"+":"+","-":"−","−":"−","–":"−","x":"×","X":"×","*":"×","×":"×","/":"÷","÷":"÷",":":"÷"};
+function applyOp(a,op,b){
+  if(op==="+") return {v:a+b};
+  if(op==="−") return a-b>0 ? {v:a-b} : {err:"Countdown only allows positive results"};
+  if(op==="×") return {v:a*b};
+  if(op==="÷") return (b!==0 && a%b===0) ? {v:a/b} : {err:"must divide exactly"};
+}
+/* Returns {lines:[{a,op,b,res,aRef,bRef}], errors:[], final} ; refs are {k:'o'|'w', i} */
+function simulate(entry){
+  const out = {lines:[], errors:[], final:null};
+  if(!entry) return out;
+  const orig = (entry.numbers||[]).map(v=>({v:Number(v), used:false}));
+  const work = [];
+  const take = (val) => {
+    for(let i=work.length-1;i>=0;i--) if(!work[i].used && work[i].v===val){ work[i].used=true; return {k:"w",i}; }
+    for(let i=0;i<orig.length;i++) if(!orig[i].used && orig[i].v===val){ orig[i].used=true; return {k:"o",i}; }
+    return null;
+  };
+  const rows = String(entry.steps||"").split(/[\n;,]+/).map(s=>s.trim()).filter(Boolean);
+  rows.forEach((row,n)=>{
+    const m = row.match(/^(\d+)\s*([+\-−–xX*×\/÷:])\s*(\d+)\s*=\s*(\d+)$/);
+    if(!m){ out.errors.push(`Line ${n+1}: write it like “75 × 4 = 300”`); return; }
+    const a=+m[1], op=OPS[m[2]], b=+m[3], said=+m[4];
+    const r = applyOp(a,op,b);
+    if(r.err){ out.errors.push(`Line ${n+1}: ${a} ${op} ${b}: ${r.err}`); return; }
+    if(r.v!==said){ out.errors.push(`Line ${n+1}: ${a} ${op} ${b} is ${r.v}, not ${said}`); }
+    const aRef = take(a); if(!aRef) out.errors.push(`Line ${n+1}: ${a} isn't available to use`);
+    const bRef = take(b); if(!bRef) out.errors.push(`Line ${n+1}: ${b} isn't available to use`);
+    work.push({v:r.v, used:false});
+    out.lines.push({a,op,b,res:r.v,aRef,bRef,wi:work.length-1});
+  });
+  out.final = out.lines.length ? out.lines[out.lines.length-1].res : null;
+  return out;
+}
+function entryProblems(e){
+  const p = [];
+  if(!e) return ["Not set up"];
+  const nums = (e.numbers||[]).filter(v=>v!==""&&v!=null&&!isNaN(v));
+  if(nums.length!==6) p.push("Needs all six numbers");
+  if(!(e.target>=1)) p.push("Needs a target");
+  const sim = simulate(e);
+  if(!sim.lines.length) p.push("Needs Acer's working");
+  return p.concat(sim.errors);
+}
+
+/* ============ Private link: helper.html#<web app URL>&key=<key> ============ */
+function readLink(){
+  let h=location.hash.slice(1); try{ h=decodeURIComponent(h); }catch(e){}
+  if(h){ store.set(KEY,h); history.replaceState(null,"",location.pathname); } else h=store.get(KEY)||"";
+  const m=h.match(/^(https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec)&key=(\w{16,})$/);
+  return m && {url:m[1], key:m[2]};
+}
+const LINK=readLink();
+async function call(action, extra){
+  let r;
+  try{ r=await (await fetch(LINK.url,{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify({key:LINK.key,action,...extra})})).json(); }
+  catch(e){ throw new Error("Couldn't reach the spreadsheet. Check your internet and try again."); }
+  if(!r.ok) throw new Error(r.error||"Something went wrong");
+  return r;
+}
+
+/* ============ Screen ============ */
+let CLIPS=[], cur=null, busy=false;
+let drafts={}; try{ drafts=JSON.parse(store.get(DRAFTS)||"{}")||{}; }catch(e){}
+for(let i=0;i<6;i++){ const n=document.createElement("input"); n.inputMode="numeric"; n.maxLength=3; n.setAttribute("aria-label","Number "+(i+1)); $("#nums").appendChild(n); }
+const NUMS=[...$("#nums").children];
+
+function take(r){
+  CLIPS=r.clips;
+  const left=CLIPS.filter(c=>c.state==="open"&&!c.flagged).length;
+  $("#hello").innerHTML=`Hi <b></b>! You've finished <b>${r.finished}</b>. <b>${left}</b> left to do.`;
+  $("#hello b").textContent=r.name;
+}
+function drawList(){
+  const box=$("#list"), top=box.scrollTop; box.textContent="";
+  CLIPS.forEach(c=>{
+    const b=document.createElement("button"), done=c.state!=="open";
+    b.className="item"+(done?" done":c.flagged?" flag":"")+(c===cur?" on":"");
+    if(c===cur) b.setAttribute("aria-current","true");
+    const d=document.createElement("span"), t=document.createElement("span"), s=document.createElement("small");
+    d.className="dot"; d.textContent=c.code; t.textContent=c.cap.replace(/^\(caption\) /,"");
+    s.textContent=c.state==="mine"?"Done by you":done?"Done":c.flagged?"Skipped":drafts[c.id]?"Started":"To do";
+    t.appendChild(s); b.append(d,t); b.onclick=()=>open_(c); box.appendChild(b);
+  });
+  box.scrollTop=top;
+}
+function open_(c){
+  cur=c;
+  const e=(c.state!=="locked"&&drafts[c.id])||c, lock=c.state==="locked";
+  $("#title").textContent="Clip "+c.code; $("#clue").textContent=[c.cap.replace(/^\(caption\) /,""),c.clue].filter(Boolean).join(" · ");
+  if($("#vid").dataset.id!==c.id){ $("#vid").src=`https://www.instagram.com/p/${c.id}/embed/`; $("#vid").dataset.id=c.id; }
+  $("#ig").href=`https://www.instagram.com/reel/${c.id}/`;
+  NUMS.forEach((n,i)=>{ n.value=e.numbers[i]??""; n.readOnly=lock; });
+  $("#target").value=e.target??""; $("#steps").value=String(e.steps||"").replace(/\s*[;,]\s*/g,"\n"); $("#target").readOnly=$("#steps").readOnly=lock;
+  $("#lockNote").hidden=!lock; $("#btns").hidden=lock; $("#flagBox").hidden=true; $("#why").value="";
+  $("#flagBtn").hidden=c.state!=="open";
+  $("#flagNote").hidden=!c.flagged||lock; $("#flagNote").textContent="You skipped this one: "+c.flagged;
+  check(); drawList();
+}
+const num=v=>/^\d+$/.test(v.trim())?Number(v):"";
+const entry=()=>({numbers:NUMS.map(n=>num(n.value)),target:num($("#target").value),steps:$("#steps").value.trim()});
+function oddities(e){
+  const w=[], ns=e.numbers.filter(n=>n!=="");
+  ns.filter(n=>!(n>=1&&n<=10)&&![25,50,75,100].includes(n)).forEach(n=>w.push(`${n} isn't a usual Countdown number. Look again?`));
+  [...new Set(ns)].forEach(n=>{ const k=ns.filter(x=>x===n).length; if(k>(n>10?1:2)) w.push(`${n} shows up ${k} times. Look again?`); });
+  if(e.target!==""&&e.target<100) w.push("Targets usually have three digits. Look again?");
+  return w;
+}
+function check(){
+  const e=entry(), box=$("#check"); box.textContent="";
+  const add=(c,t)=>{ const d=document.createElement("div"); d.className=c; d.textContent=t; box.appendChild(d); };
+  const blank=!e.steps&&e.target===""&&e.numbers.every(n=>n==="");
+  const sim=simulate(e), probs=entryProblems(e);
+  if(!blank){
+    if(!sim.errors.length) sim.lines.forEach(L=>add("ok",`✓ ${L.a} ${L.op} ${L.b} = ${L.res}`));
+    probs.forEach(p=>add("err",p)); oddities(e).forEach(p=>add("warn",p));
+    if(!probs.length) sim.final===e.target ? add("ok","✓ He hits the target!")
+      : add("warn",`This ends at ${sim.final}, not ${e.target}. If Acer really ended there, go ahead and save.`);
+  }
+  $("#save").disabled=busy||probs.length>0;
+}
+function next(){
+  const i=CLIPS.indexOf(cur), todo=c=>c.state==="open"&&!c.flagged;
+  const n=CLIPS.slice(i+1).find(todo)||CLIPS.find(todo);
+  open_(n||CLIPS[i]); $("#list .on").scrollIntoView({block:"nearest"}); return !!n;
+}
+async function send(action,extra,okMsg){
+  if(busy) return; busy=true; check(); const id=cur.id, label=$("#save").textContent;
+  $("#save").textContent="Saving…"; $("#flagSend").disabled=true;
+  try{
+    const r=await call(action,{id,...extra});
+    delete drafts[id]; store.set(DRAFTS,JSON.stringify(drafts));
+    take(r); const now=CLIPS.find(c=>c.id===(cur&&cur.id))||CLIPS[0], moved=cur.id!==id; cur=now; busy=false;
+    if(moved){ open_(now); toast(okMsg); } else toast(next()?okMsg:"Saved! That was the last clip. 🎉");
+  }catch(e){ toast(e.message,true); }
+  busy=false; $("#save").textContent=label; $("#flagSend").disabled=false; check();
+}
+let tt; function toast(m,bad){ const t=$("#toast"); t.textContent=m; t.className="show"+(bad?" bad":""); clearTimeout(tt); tt=setTimeout(()=>t.className="",bad?6000:2600); }
+
+$("#form").oninput=()=>{ if(!cur) return; const e=entry();
+  if(e.steps||e.target!==""||e.numbers.some(n=>n!=="")) drafts[cur.id]={...e,steps:$("#steps").value}; else delete drafts[cur.id];
+  store.set(DRAFTS,JSON.stringify(drafts)); check(); };
+$("#form").onsubmit=ev=>{ ev.preventDefault(); if($("#save").disabled) return; const e=entry(), o={"−":"-","×":"x","÷":"/"};
+  send("save",{...e,steps:simulate(e).lines.map(L=>`${L.a} ${o[L.op]||L.op} ${L.b} = ${L.res}`).join("\n")},"Saved ✓"); };
+$("#flagBtn").onclick=()=>{ $("#flagBox").hidden=false; $("#why").focus(); };
+$("#flagCancel").onclick=()=>{ $("#flagBox").hidden=true; };
+$("#flagSend").onclick=()=>{ const m=$("#why").value.trim(); if(!m){ toast("Say what the problem is first",true); return; } send("flag",{message:m},"Sent to Mr. AB"); };
+
+(async()=>{
+  if(!LINK){ $("#msg").textContent="This page needs your private link. Open the whole link Mr. AB sent you."; return; }
+  try{ take(await call("list")); }catch(e){ $("#msg").textContent=e.message; return; }
+  if(!CLIPS.length){ $("#msg").textContent="There are no clips to do right now."; return; }
+  $("#msg").hidden=true; $("#work").hidden=false;
+  open_(CLIPS.find(c=>c.state==="open"&&!c.flagged)||CLIPS[0]);
+})();
+</script>
+</body>
+</html>
