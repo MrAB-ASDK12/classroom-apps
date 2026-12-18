@@ -176,7 +176,7 @@ function drawList(){
     b.className="item"+(done?" done":c.flagged?" flag":"")+(c===cur?" on":"");
     if(c===cur) b.setAttribute("aria-current","true");
     const d=document.createElement("span"), t=document.createElement("span"), s=document.createElement("small");
-    d.className="dot"; d.textContent=c.code; t.textContent=c.cap.replace(/^\(caption\) /,"");
+    d.className="dot"; d.textContent=c.code.replace(/^Countdown /,""); t.textContent=c.cap.replace(/^\(caption\) /,"");
     s.textContent=c.state==="mine"?"Done by you":done?"Done":c.flagged?"Skipped":drafts[c.id]?"Started":"To do";
     t.appendChild(s); b.append(d,t); b.onclick=()=>open_(c); box.appendChild(b);
   });
@@ -185,7 +185,7 @@ function drawList(){
 function open_(c){
   cur=c;
   const e=(c.state!=="locked"&&drafts[c.id])||c, lock=c.state==="locked";
-  $("#title").textContent="Clip "+c.code; $("#clue").textContent=[c.cap.replace(/^\(caption\) /,""),c.clue].filter(Boolean).join(" · ");
+  $("#title").textContent=c.code; $("#clue").textContent=[c.cap.replace(/^\(caption\) /,""),c.clue].filter(Boolean).join(" · ");
   if($("#vid").dataset.id!==c.id){ $("#vid").src=`https://www.instagram.com/p/${c.id}/embed/`; $("#vid").dataset.id=c.id; }
   $("#ig").href=`https://www.instagram.com/reel/${c.id}/`;
   NUMS.forEach((n,i)=>{ n.value=e.numbers[i]??""; n.readOnly=lock; });

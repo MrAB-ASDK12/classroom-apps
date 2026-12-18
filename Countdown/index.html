@@ -651,7 +651,7 @@ function renderList(){
     const ready=isReady(v.id), has=!!DATA[v.id];
     const d=document.createElement("div");
     d.className="vitem"+(v.id===editId?" on":"");
-    d.innerHTML = `<div class="dot ${ready?"ok":has?"bad":""}">${v.code}</div>
+    d.innerHTML = `<div class="dot ${ready?"ok":has?"bad":""}">${v.code.replace(/^Countdown /,"")}</div>
       <div>${v.cap}<small>${ready?`${DATA[v.id].numbers.join(" · ")} → ${DATA[v.id].target}`:has?"Needs fixing":"Not set up"}${v.id===today?" · <b style='color:var(--gold)'>today</b>":""}</small></div>`;
     d.onclick=()=>openEditor(v.id);
     box.appendChild(d);
