@@ -11,5 +11,11 @@ window.STUDIO_CONFIG = {
     "missed": "entry.61954860",
     "code": "entry.113610392",
     "details": "entry.1447861075"
+  },
+  "saves": {
+    "formAction": "https://docs.google.com/forms/d/e/1FAIpQLScrRh7tDHRkJIKpG7YJ_6q7y4oKiQNJDnjgtd8Yms1hcmrY7A/formResponse",
+    "key": "entry.2113449159",
+    "save": "entry.921018591",
+    "sheet": "1BeH3u4C9LogYJURrOt81QBE4GnWcg8MFeB7UvXb2T9A"
   }
 };
