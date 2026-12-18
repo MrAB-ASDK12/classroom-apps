@@ -1170,6 +1170,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = M;
 })(typeof window !== 'undefined' ? window.MATH : require('./math.js'));
 </script>
 <script src="config.js"></script>
+<script src="saves.js"></script>
 <script>
 (function(){
 const M = window.MATH, CFG = window.STUDIO_CONFIG || {};
@@ -1193,7 +1194,7 @@ document.title = ME.n + '’s Math Studio';
 const KEY = 'math-studio-' + ME.i;
 let ST = null;
 try { ST = JSON.parse(localStorage.getItem(KEY)); } catch(e) { ST = null; }
-function save(){ try { localStorage.setItem(KEY, JSON.stringify(ST)); } catch(e) {} }
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(ST)); } catch(e) {} queuePush(); }
 const isM = id => ST.m.includes(M.BY_ID[id].i);
 const X = M.DEEP;
 const shortCode = () => M.encode(ST.m, ME.i);                       // the part the teacher page reads
@@ -1211,6 +1212,66 @@ const full1 = () => !DEMO_FREE && earned('a') >= CAP1, full2 = () => !DEMO_FREE 
 const dueList = () => Object.keys(ST.cb).filter(id => M.BY_ID[id] && isM(id) && ST.cb[id].n < 2 && ST.cb[id].due <= dayNo()).sort((a, b) => ST.cb[a].due - ST.cb[b].due);
 const open2 = () => !queue().length;
 function giveStars(id, n){ const had = ST.sw[id] || 0, v = Math.min(3, had + n); ST.stars += v - had; ST.sw[id] = v; save(); return v - had; }
+
+// ── online saves ──
+// Each computer only remembers its own browser's copy, so progress is also kept online and merged back in when a link opens.
+// Merging only ever adds: a badge or star that any copy has is never lost. Saves carry a scrambled key and no names.
+const SYNC = CFG.saves || null, SAVE_KEY = M.djb2('ms1:' + ME.i).toString(36) + '-' + M.djb2(ME.i + ':ms2').toString(36);
+const whole = (v, hi) => Number.isInteger(v) && v >= 0 && v <= hi;
+function snap(){ return {v: 1, m: ST.m, rt: ST.rt, days: ST.days, stars: ST.stars, l2: ST.l2, l2s: ST.l2s, sw: ST.sw, sb: ST.sb || {}, pr: ST.pr, cb: ST.cb, cbd: ST.cbd, wait: ST.wait}; }
+// Online saves could be damaged, so keep only values the game itself could have made.
+function tidy(x){ if (!x || typeof x !== 'object') return null;
+  const list = (a, f) => Array.isArray(a) ? [...new Set(a.filter(f))] : [], isS = k => Object.prototype.hasOwnProperty.call(M.BY_ID, k), isL = k => Object.prototype.hasOwnProperty.call(X.BY, k);
+  const map = (o, kf, vf) => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).filter(([k, v]) => kf(k) && vf(v)));
+  return {t: whole(x.t, 9e15) ? x.t : 0, m: list(x.m, i => whole(i, M.SK.length - 1)), rt: list(x.rt, isS), days: list(x.days, d => /^\d{4}-\d\d-\d\d$/.test(d)), stars: whole(x.stars, 999) ? x.stars : 0,
+    l2: list(x.l2, isL), l2s: map(x.l2s, isL, v => whole(v, 3)), sw: map(x.sw, isS, v => whole(v, 3)), sb: map(x.sb, isS, v => whole(v, 7)), pr: map(x.pr, isS, v => whole(v, 1)),
+    cb: Object.fromEntries(Object.entries(map(x.cb, isS, v => v && whole(v.due, 99999) && whole(v.n, 99))).map(([k, v]) => [k, {due: v.due, n: v.n}])), cbd: whole(x.cbd, 99999) ? x.cbd : undefined, wait: map(x.wait, isL, v => whole(v, 99999))}; }
+function mergeIn(raw){ const x = tidy(raw); if (!x) return false;
+  if (!ST) ST = {m: [], rt: [], days: [], stars: 0, u: 0};
+  const before = JSON.stringify(ST), newer = x.t > (ST.u || 0), top = (a, b) => { const o = Object.assign({}, a); for (const k in b) o[k] = Math.max(o[k] || 0, b[k]); return o; };
+  for (const k of ['l2s', 'sw', 'sb', 'pr', 'cb', 'wait']) ST[k] = ST[k] || {}; ST.l2 = ST.l2 || [];
+  ST.m = [...new Set(ST.m.concat(x.m))]; ST.l2 = [...new Set(ST.l2.concat(x.l2))]; ST.days = [...new Set(ST.days.concat(x.days))].sort().slice(-60);
+  ST.l2s = top(ST.l2s, x.l2s); ST.sw = top(ST.sw, x.sw); ST.pr = top(ST.pr, x.pr); ST.wait = top(ST.wait, x.wait);
+  const sb = Object.assign({}, ST.sb); for (const k in x.sb) sb[k] = (sb[k] || 0) | x.sb[k]; ST.sb = sb;
+  ST.cb = newer ? Object.assign({}, ST.cb, x.cb) : Object.assign({}, x.cb, ST.cb);
+  ST.cbd = Math.max(ST.cbd || 0, x.cbd || 0) || undefined;
+  ST.rt = [...new Set(ST.rt.concat(x.rt))].filter(id => !isM(id));
+  const add = o => Object.values(o).reduce((a, b) => a + b, 0);
+  ST.stars = Math.max(ST.stars, x.stars, add(ST.sw) + add(ST.l2s));
+  if (newer) ST.u = x.t;
+  return JSON.stringify(ST) !== before; }
+let pushTimer = null;
+const PKEY = KEY + '-sent', sentNow = () => { try { return localStorage.getItem(PKEY); } catch(e) { return null; } };
+function queuePush(){ if (!SYNC || ME.d || !ST || !ST.l2) return; clearTimeout(pushTimer); pushTimer = setTimeout(push, 4000); }
+function push(){ clearTimeout(pushTimer); pushTimer = null;
+  if (!SYNC || ME.d || !ST || !ST.l2 || !(ST.m.length || ST.stars || ST.l2.length)) return;
+  const now = snap(), mark = JSON.stringify(now); if (mark === sentNow()) return;
+  now.t = ST.u = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(ST)); } catch(e) {}
+  const body = new URLSearchParams(); body.append(SYNC.key, SAVE_KEY); body.append(SYNC.save, JSON.stringify(now));
+  // If this fails (no internet), it isn't marked as sent, so the next save or visit tries again.
+  fetch(SYNC.formAction, {method: 'POST', mode: 'no-cors', body, keepalive: true}).then(() => { try { localStorage.setItem(PKEY, mark); } catch(e) {} }).catch(() => {}); }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && pushTimer) push(); });
+// Reads this student's own saves from the Sheet. Gives null if Google can't be reached.
+function pull(){ return new Promise(res => {
+  const cb = 'msSave' + Date.now(), sc = document.createElement('script'), t = setTimeout(() => done(null), 8000);
+  function done(v){ clearTimeout(t); window[cb] = () => {}; sc.remove(); res(v); }
+  window[cb] = r => { try { if (!r || r.status === 'error') return done(null);
+    done((r.table.rows || []).map(w => { try { return JSON.parse(w.c[0].v); } catch(e) { return null; } }).filter(Boolean)); } catch(e) { done(null); } };
+  sc.onerror = () => done(null);
+  sc.src = `https://docs.google.com/spreadsheets/d/${SYNC.sheet}/gviz/tq?headers=1&tqx=out:json;responseHandler:${cb}&tq=${encodeURIComponent(`select C where B = '${SAVE_KEY}' order by A desc limit 40`)}&_=${Date.now()}`;
+  document.head.appendChild(sc); }); }
+async function sync(){
+  const rows = await pull(); if (!rows) return false;
+  let changed = false; rows.forEach(r => { if ((r && typeof r === 'object') && (ST || r.stars || (r.m || []).length)) changed = mergeIn(r) || changed; });
+  if (changed){ upgrade(); save(); if (document.getElementById('home') || document.getElementById('hello')) home(); }
+  return true; }
+function boot(){
+  if (ME.d){ home(); return; }
+  const seed = window.STUDIO_SAVES && window.STUDIO_SAVES[SAVE_KEY];   // the recovery copy in saves.js
+  if (seed && (!ST || ST.seed !== seed.t)){ mergeIn(seed); ST.seed = seed.t; upgrade(); save(); }
+  if (ST || !SYNC){ home(); if (SYNC) sync(); queuePush(); return; }
+  app.innerHTML = '<div class="center" style="margin-top:80px"><div class="emo">🔎</div><h2>Looking for your saved progress…</h2></div>';
+  sync().then(ok => { if (ST) home(); else { home(); if (!ok) app.querySelector('#hello').insertAdjacentHTML('beforeend', '<p class="muted">We couldn’t check for saved progress. If you’ve played before, reload this page before you start.</p>'); } }); }
 
 const DEMO = !!ME.d;
 if (DEMO){
@@ -1248,7 +1309,7 @@ function welcome(){
      <p style="font-size:1.2rem">Your missions were picked just for you from your math check-in. Each one teaches a skill, lets you practice, and ends with a boss round. Earn stars, build streaks, and collect badges.</p>
      <div class="row"><button class="btn" id="go">Let’s go! 🚀</button></div>
      <p class="muted" style="margin-top:22px">Played on another computer or tablet? <button class="linkbtn" id="have">I have a save code</button></p>
-     <div id="restore"></div></div>`;
+     <div id="restore"></div></div><div id="hello"></div>`;
   app.querySelector('#go').onclick = () => { ST = {m: [], rt: [], days: [], stars: 0}; upgrade(); save(); send({event:'start', details:'Started'}); home(); };
   app.querySelector('#have').onclick = () => restoreBox(app.querySelector('#restore'));
 }
@@ -1257,8 +1318,7 @@ function restoreBox(el){
   const go = () => {
     const raw = el.querySelector('#code').value.toUpperCase().replace(/[^0-9A-Z]/g, ''), l2 = raw.length === 16 ? X.dec(raw.slice(12), ME.i) : [], d = l2 && M.decode(raw.slice(0, 12), ME.i), fb = el.querySelector('#cfb');
     if (!d){ fb.className = 'fb bad'; fb.textContent = 'That code doesn’t match this link. Check each letter and try again.'; return; }
-    const keep = ST || {days: [], stars: 0};
-    ST = {m: d, rt: [], days: keep.days, stars: keep.stars, l2, bd: keep.bd, wait: keep.wait}; upgrade(); save(); send({event:'restore', details:'Restored from save code'}); home();
+    mergeIn({m: d, l2}); upgrade(); save(); send({event:'restore', details:'Restored from save code'}); home();
   };
   el.querySelector('#use').onclick = go; el.querySelector('#code').onkeydown = e => { if (e.key === 'Enter') go(); };
 }
@@ -1287,7 +1347,7 @@ function home(){
    ${q.length > 6 ? `<p class="muted" style="margin-top:10px">${q.length - 6} more mission${q.length - 6 === 1 ? '' : 's'} will appear as you finish these.</p>` : ''}
    ${badges.length ? `<h2>🏅 Badge shelf <span class="muted" style="font-size:.9rem;font-weight:400">tap one to practice it again</span></h2><div class="shelf">${badges.map(k => `<button class="badge" data-replay="${k.id}"><span>${k.emoji}</span>${esc(k.name)}${ST.cb[k.id] && ST.cb[k.id].n >= 2 ? ' 🔒' : ''}</button>`).join('')}</div><p class="muted" style="font-size:.9rem">🔒 means locked in: you still knew it when it came back, twice.</p>` : ''}
    <h2>👪 For grown-ups</h2><div class="grown" id="grown"><button class="btn ghost" id="og">Show what ${esc(ME.n)} is working on</button></div>
-   <footer>Your progress is saved on this device. Save code: <b>${codeNow()}</b></footer>`;
+   <footer id="home">Your progress is saved ${SYNC ? 'online and ' : ''}on this device. Save code: <b>${codeNow()}</b></footer>`;
   app.querySelectorAll('[data-m]').forEach(b => b.onclick = () => mission(b.dataset.m, 0, false));
   app.querySelectorAll('[data-replay]').forEach(b => b.onclick = () => mission(b.dataset.replay, 0, true));
   app.querySelector('#og').onclick = grownups;
@@ -1432,7 +1492,7 @@ function grownups(){
   el.innerHTML = `<h3>${esc(ME.n)} has mastered ${masteredPlan().length} of ${PLAN.length} missions</h3>
     <p>Each mission teaches one skill (Learn), warms up with a quick game, practices with hints, then ends with a 5-question boss round. Getting 4 of 5 right earns the badge. Students who already know a skill can test out with 5 of 5. Earned badges come back later for a quick check. After every mission is done, Level 2 opens with harder puzzles that are meant to take time and may not be solved on the first try. A good homework session is one mission, about 15–20 minutes, with scratch paper nearby.</p>
     ${working.length ? `<p><b>Working on now:</b></p>${working.map(k => `<div class="tip"><b>${k.emoji} ${esc(k.name)}.</b> ${esc(k.home)}</div>`).join('')}` : '<p><b>Every Level 1 mission is complete.</b> Level 2 is about thinking, not speed. To help without giving the answer, try: “What do you know? What could you draw? What would happen with smaller numbers?”</p>'}
-    <p><b>Save code:</b> <span class="code">${codeNow()}</span><br><span class="muted">Progress is saved on this device. To continue on a different device, open this same link there and enter the code.</span></p>
+    <p><b>Save code:</b> <span class="code">${codeNow()}</span><br><span class="muted">${SYNC ? 'Progress is saved online. On a different device, open this same link and your progress will appear. The code is a backup.' : 'Progress is saved on this device. To continue on a different device, open this same link there and enter the code.'}</span></p>
     <p class="muted">Using a different code? <button class="linkbtn" id="have2">Enter a save code</button></p><div id="restore2"></div>`;
   el.querySelector('#have2').onclick = () => restoreBox(el.querySelector('#restore2'));
 }
@@ -1555,7 +1615,7 @@ function boss(stage, k, replay){
     stage.querySelector('#h').onclick = home;
   };
 }
-home();
+boot();
 })();
 </script>
 </body>
