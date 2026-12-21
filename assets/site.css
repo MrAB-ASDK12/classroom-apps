@@ -63,6 +63,7 @@ p{margin:0}
 .icon.r{background:var(--soft-r)}.icon.b{background:var(--soft-b)}
 .app .tag{font:700 13px var(--head);color:var(--muted)}
 .new{display:inline-block;background:var(--red);color:#fff;font:700 12px var(--head);border-radius:6px;padding:2px 8px;margin-left:6px;vertical-align:middle}
+.new.wip{background:var(--ink);color:var(--yellow)}
 .app p.desc{color:var(--ink2)}
 .app dl{margin:2px 0 0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;font-size:15px;border-top:1px dashed var(--line);padding-top:10px}
 .app dt{font-weight:700;color:var(--muted)}
