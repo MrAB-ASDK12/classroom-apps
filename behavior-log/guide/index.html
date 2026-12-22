@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Set up the HOWL Log on a school device</title>
+<title>Set up the HOWL Log on your phone</title>
 <link rel="icon" type="image/png" href="../icons/icon-192.png">
 <style>
 @import url("https://fonts.googleapis.com/css2?family=Lexend:wght@500;700;800&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap");
@@ -26,27 +26,32 @@ h1,h2,h3{font-family:var(--head);line-height:1.12;margin:0;text-wrap:balance}
 .intro{margin:24px 0 18px}
 .intro h1{font-size:clamp(26px,5vw,40px);font-weight:800}
 .intro p{margin:6px 0 0;font-size:18px;color:var(--ink2)}
-.startcard{background:var(--paper);border:3px solid var(--ink);border-radius:18px;margin:0 0 28px;padding:22px;display:grid;box-shadow:6px 6px 0 var(--ink)}
-.startcard h2{font-size:26px;margin-bottom:8px}
-.startcard .url{color:var(--ink);text-decoration:none;display:inline-block;font-family:ui-monospace,Menlo,monospace;font-size:15px;background:var(--soft-y);padding:3px 8px;border-radius:6px;word-break:break-all}
+.qrcard{background:var(--paper);border:3px solid var(--ink);border-radius:18px;margin:0 0 28px;padding:22px;display:grid;grid-template-columns:200px 1fr;gap:24px;align-items:center;box-shadow:6px 6px 0 var(--ink)}
+.qrcard svg{width:200px;height:200px;display:block}
+.qrcard h2{font-size:26px;margin-bottom:8px}
+.qrcard .url{color:var(--ink);text-decoration:none;display:inline-block;font-family:ui-monospace,Menlo,monospace;font-size:15px;background:var(--soft-y);padding:3px 8px;border-radius:6px;word-break:break-all}
 .time{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .time span{background:var(--ground);border:1px solid var(--line);border-radius:999px;padding:3px 12px;font-size:15px}
-.step{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:22px;margin:0 0 18px;display:grid;grid-template-columns:1fr 380px;gap:24px;break-inside:avoid;page-break-inside:avoid}
+.step{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:22px;margin:0 0 18px;display:grid;grid-template-columns:1fr 230px;gap:24px;break-inside:avoid;page-break-inside:avoid}
 .step.noimg{grid-template-columns:1fr}
 .num{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:50%;background:var(--ink);color:#fff;font:800 19px var(--head);margin-right:12px;flex:none}
 .step h2{display:flex;align-items:center;font-size:23px;margin-bottom:10px}
 .step p{margin:0 0 10px}
 .step ol,.step ul{margin:0 0 10px;padding-left:24px}
 .step li{margin:4px 0}
-.shot{width:100%;border-radius:12px;border:3px solid var(--ink);display:block;background:#fff}
+.shot{width:100%;border-radius:18px;border:3px solid var(--ink);display:block;background:#fff}
 .cap{font-size:14px;color:var(--muted);margin-top:6px;text-align:center}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:6px 0 10px}
+.device{background:var(--ground);border-radius:12px;padding:14px 16px}
+.device h3{font-size:18px;margin-bottom:6px}
+.device ol{margin:0}
 .key{display:inline-block;border:1.5px solid var(--ink2);border-radius:7px;padding:0 7px;font-weight:700;font-size:15px;background:#fff;white-space:nowrap}
 .tip,.warn,.good{border-radius:12px;padding:12px 16px;margin:10px 0 0;font-size:16px}
 .tip{background:var(--soft-y)}.warn{background:var(--soft-r)}.good{background:var(--soft-g)}
 .tip b,.warn b,.good b{font-family:var(--head)}
-.status{background:var(--soft-r);border:2px solid var(--red);border-radius:14px;padding:16px 20px;margin:0 0 20px}
-.status h2{font-size:21px;margin-bottom:6px}
-.status p{margin:0}
+.homeicon{display:flex;flex-direction:column;align-items:center;gap:6px;background:linear-gradient(160deg,#3b6aa8,#7b5aa6);border-radius:18px;border:3px solid var(--ink);padding:26px 0 22px}
+.homeicon img{width:84px;height:84px;border-radius:19px;box-shadow:0 4px 10px rgba(0,0,0,.3)}
+.homeicon span{color:#fff;font:500 15px -apple-system,system-ui,sans-serif;text-shadow:0 1px 2px rgba(0,0,0,.4)}
 .chip{display:inline-block;color:#fff;border-radius:999px;padding:0 10px;font-weight:700;font-size:15px}
 section.more{margin:30px 0}
 section.more h2{font-size:26px;margin:0 0 12px}
@@ -55,14 +60,15 @@ summary{font-family:var(--head);font-weight:700;cursor:pointer}
 details p{margin:8px 0 0}
 footer{padding:24px 0 40px;color:var(--muted);font-size:15px}
 @media(max-width:720px){
-  
-  .step{grid-template-columns:1fr}.step .pic{max-width:480px}
+  .qrcard{grid-template-columns:1fr;text-align:left}.qrcard svg{width:170px;height:170px}
+  .step{grid-template-columns:1fr}.step .pic{max-width:260px}
+  .two{grid-template-columns:1fr}
 }
 @media print{
   body{background:#fff;font-size:12.5pt}
   .band{background:#fff;color:var(--ink);border-bottom:2px solid var(--ink)}.band .sub a,footer .noprint{display:none}
-  .startcard{box-shadow:none}
-  .step{border:1px solid #999;grid-template-columns:1fr 260px;padding:14px}
+  .qrcard{box-shadow:none}
+  .step{border:1px solid #999;grid-template-columns:1fr 170px;padding:14px}
   a{color:var(--ink);text-decoration:none}
   details{border:none;padding:4px 0}details>*{display:block}
 }
@@ -73,122 +79,155 @@ footer{padding:24px 0 40px;color:var(--muted);font-size:15px}
   <img src="../icons/icon-180.png" alt="">
   <div>
     <div class="t">HOWL Behavior Log</div>
-    <div class="sub">Setup guide for school devices · <a href="../">Open the app</a></div>
+    <div class="sub">Phone setup guide · <a href="../">Open the app</a></div>
   </div>
 </div></header>
 
 <main class="wrap">
   <div class="intro">
-    <h1>Set up the HOWL Log on a school device</h1>
-    <p>Record HOWL acknowledgments and infractions in a tap or two, right in your web browser. Nothing to install.</p>
+    <h1>Set up the HOWL Log on your phone</h1>
+    <p>Record HOWL acknowledgments and infractions with one tap. About 10 minutes, start to finish.</p>
   </div>
-  <div class="status" role="note">
-    <h2>Not yet approved for student data</h2>
-    <p>We are seeking District approval for this app. Until we have it, <b>please don't enter any real student information</b>. You're welcome to try it with made-up names.</p>
-  </div>
-  <div class="startcard">
-    <h2>Before you start</h2>
-    <ul style="margin:0;padding-left:24px">
-      <li><b>Use a district-managed laptop or tablet</b> with a screen lock. Please don't use a personal phone, tablet or computer for student data.</li>
-      <li><b>Sign in to the device as yourself</b>, not on a shared or student login.</li>
-      <li><b>Pick one device and one browser.</b> Records stay where you enter them and don't sync.</li>
-    </ul>
-    <div class="time"><span>Free</span><span>No account</span><span>Staff use only</span></div>
+  <div class="qrcard">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 37 37" shape-rendering="crispEdges" role="img" aria-label="QR code for https://mrab-asdk12.github.io/classroom-apps/"><rect width="37" height="37" fill="#fff"/><path d="M2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM5 2h1v1h-1zM6 2h1v1h-1zM7 2h1v1h-1zM8 2h1v1h-1zM11 2h1v1h-1zM20 2h1v1h-1zM21 2h1v1h-1zM22 2h1v1h-1zM25 2h1v1h-1zM28 2h1v1h-1zM29 2h1v1h-1zM30 2h1v1h-1zM31 2h1v1h-1zM32 2h1v1h-1zM33 2h1v1h-1zM34 2h1v1h-1zM2 3h1v1h-1zM8 3h1v1h-1zM11 3h1v1h-1zM17 3h1v1h-1zM18 3h1v1h-1zM20 3h1v1h-1zM22 3h1v1h-1zM24 3h1v1h-1zM28 3h1v1h-1zM34 3h1v1h-1zM2 4h1v1h-1zM4 4h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM8 4h1v1h-1zM10 4h1v1h-1zM11 4h1v1h-1zM13 4h1v1h-1zM14 4h1v1h-1zM16 4h1v1h-1zM18 4h1v1h-1zM21 4h1v1h-1zM22 4h1v1h-1zM23 4h1v1h-1zM24 4h1v1h-1zM28 4h1v1h-1zM30 4h1v1h-1zM31 4h1v1h-1zM32 4h1v1h-1zM34 4h1v1h-1zM2 5h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM6 5h1v1h-1zM8 5h1v1h-1zM10 5h1v1h-1zM20 5h1v1h-1zM23 5h1v1h-1zM25 5h1v1h-1zM26 5h1v1h-1zM28 5h1v1h-1zM30 5h1v1h-1zM31 5h1v1h-1zM32 5h1v1h-1zM34 5h1v1h-1zM2 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM8 6h1v1h-1zM10 6h1v1h-1zM15 6h1v1h-1zM16 6h1v1h-1zM17 6h1v1h-1zM18 6h1v1h-1zM19 6h1v1h-1zM22 6h1v1h-1zM23 6h1v1h-1zM25 6h1v1h-1zM26 6h1v1h-1zM28 6h1v1h-1zM30 6h1v1h-1zM31 6h1v1h-1zM32 6h1v1h-1zM34 6h1v1h-1zM2 7h1v1h-1zM8 7h1v1h-1zM10 7h1v1h-1zM11 7h1v1h-1zM12 7h1v1h-1zM15 7h1v1h-1zM16 7h1v1h-1zM20 7h1v1h-1zM21 7h1v1h-1zM23 7h1v1h-1zM28 7h1v1h-1zM34 7h1v1h-1zM2 8h1v1h-1zM3 8h1v1h-1zM4 8h1v1h-1zM5 8h1v1h-1zM6 8h1v1h-1zM7 8h1v1h-1zM8 8h1v1h-1zM10 8h1v1h-1zM12 8h1v1h-1zM14 8h1v1h-1zM16 8h1v1h-1zM18 8h1v1h-1zM20 8h1v1h-1zM22 8h1v1h-1zM24 8h1v1h-1zM26 8h1v1h-1zM28 8h1v1h-1zM29 8h1v1h-1zM30 8h1v1h-1zM31 8h1v1h-1zM32 8h1v1h-1zM33 8h1v1h-1zM34 8h1v1h-1zM10 9h1v1h-1zM12 9h1v1h-1zM13 9h1v1h-1zM14 9h1v1h-1zM16 9h1v1h-1zM18 9h1v1h-1zM21 9h1v1h-1zM22 9h1v1h-1zM23 9h1v1h-1zM24 9h1v1h-1zM25 9h1v1h-1zM26 9h1v1h-1zM2 10h1v1h-1zM4 10h1v1h-1zM5 10h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1zM8 10h1v1h-1zM11 10h1v1h-1zM12 10h1v1h-1zM15 10h1v1h-1zM16 10h1v1h-1zM19 10h1v1h-1zM21 10h1v1h-1zM24 10h1v1h-1zM26 10h1v1h-1zM28 10h1v1h-1zM29 10h1v1h-1zM30 10h1v1h-1zM31 10h1v1h-1zM32 10h1v1h-1zM3 11h1v1h-1zM5 11h1v1h-1zM6 11h1v1h-1zM11 11h1v1h-1zM13 11h1v1h-1zM15 11h1v1h-1zM18 11h1v1h-1zM19 11h1v1h-1zM21 11h1v1h-1zM22 11h1v1h-1zM24 11h1v1h-1zM25 11h1v1h-1zM26 11h1v1h-1zM28 11h1v1h-1zM29 11h1v1h-1zM31 11h1v1h-1zM32 11h1v1h-1zM33 11h1v1h-1zM34 11h1v1h-1zM2 12h1v1h-1zM3 12h1v1h-1zM4 12h1v1h-1zM7 12h1v1h-1zM8 12h1v1h-1zM10 12h1v1h-1zM12 12h1v1h-1zM13 12h1v1h-1zM14 12h1v1h-1zM15 12h1v1h-1zM16 12h1v1h-1zM17 12h1v1h-1zM18 12h1v1h-1zM19 12h1v1h-1zM24 12h1v1h-1zM26 12h1v1h-1zM27 12h1v1h-1zM28 12h1v1h-1zM30 12h1v1h-1zM32 12h1v1h-1zM33 12h1v1h-1zM2 13h1v1h-1zM4 13h1v1h-1zM5 13h1v1h-1zM9 13h1v1h-1zM10 13h1v1h-1zM13 13h1v1h-1zM14 13h1v1h-1zM15 13h1v1h-1zM17 13h1v1h-1zM19 13h1v1h-1zM20 13h1v1h-1zM21 13h1v1h-1zM22 13h1v1h-1zM25 13h1v1h-1zM26 13h1v1h-1zM27 13h1v1h-1zM30 13h1v1h-1zM31 13h1v1h-1zM32 13h1v1h-1zM33 13h1v1h-1zM2 14h1v1h-1zM3 14h1v1h-1zM8 14h1v1h-1zM11 14h1v1h-1zM13 14h1v1h-1zM14 14h1v1h-1zM16 14h1v1h-1zM18 14h1v1h-1zM21 14h1v1h-1zM22 14h1v1h-1zM23 14h1v1h-1zM24 14h1v1h-1zM29 14h1v1h-1zM30 14h1v1h-1zM31 14h1v1h-1zM2 15h1v1h-1zM3 15h1v1h-1zM5 15h1v1h-1zM6 15h1v1h-1zM7 15h1v1h-1zM10 15h1v1h-1zM11 15h1v1h-1zM12 15h1v1h-1zM14 15h1v1h-1zM17 15h1v1h-1zM20 15h1v1h-1zM23 15h1v1h-1zM25 15h1v1h-1zM28 15h1v1h-1zM32 15h1v1h-1zM33 15h1v1h-1zM34 15h1v1h-1zM2 16h1v1h-1zM5 16h1v1h-1zM7 16h1v1h-1zM8 16h1v1h-1zM10 16h1v1h-1zM11 16h1v1h-1zM13 16h1v1h-1zM14 16h1v1h-1zM15 16h1v1h-1zM16 16h1v1h-1zM17 16h1v1h-1zM18 16h1v1h-1zM22 16h1v1h-1zM26 16h1v1h-1zM27 16h1v1h-1zM28 16h1v1h-1zM30 16h1v1h-1zM31 16h1v1h-1zM33 16h1v1h-1zM2 17h1v1h-1zM13 17h1v1h-1zM15 17h1v1h-1zM17 17h1v1h-1zM20 17h1v1h-1zM23 17h1v1h-1zM24 17h1v1h-1zM26 17h1v1h-1zM27 17h1v1h-1zM28 17h1v1h-1zM30 17h1v1h-1zM31 17h1v1h-1zM32 17h1v1h-1zM3 18h1v1h-1zM5 18h1v1h-1zM8 18h1v1h-1zM10 18h1v1h-1zM11 18h1v1h-1zM12 18h1v1h-1zM13 18h1v1h-1zM15 18h1v1h-1zM16 18h1v1h-1zM17 18h1v1h-1zM19 18h1v1h-1zM24 18h1v1h-1zM26 18h1v1h-1zM27 18h1v1h-1zM29 18h1v1h-1zM30 18h1v1h-1zM31 18h1v1h-1zM34 18h1v1h-1zM2 19h1v1h-1zM3 19h1v1h-1zM5 19h1v1h-1zM6 19h1v1h-1zM7 19h1v1h-1zM9 19h1v1h-1zM10 19h1v1h-1zM12 19h1v1h-1zM13 19h1v1h-1zM16 19h1v1h-1zM18 19h1v1h-1zM20 19h1v1h-1zM21 19h1v1h-1zM23 19h1v1h-1zM25 19h1v1h-1zM28 19h1v1h-1zM29 19h1v1h-1zM31 19h1v1h-1zM32 19h1v1h-1zM34 19h1v1h-1zM6 20h1v1h-1zM8 20h1v1h-1zM10 20h1v1h-1zM12 20h1v1h-1zM15 20h1v1h-1zM16 20h1v1h-1zM17 20h1v1h-1zM20 20h1v1h-1zM23 20h1v1h-1zM27 20h1v1h-1zM28 20h1v1h-1zM29 20h1v1h-1zM30 20h1v1h-1zM32 20h1v1h-1zM33 20h1v1h-1zM3 21h1v1h-1zM5 21h1v1h-1zM6 21h1v1h-1zM9 21h1v1h-1zM10 21h1v1h-1zM13 21h1v1h-1zM14 21h1v1h-1zM15 21h1v1h-1zM16 21h1v1h-1zM18 21h1v1h-1zM21 21h1v1h-1zM23 21h1v1h-1zM24 21h1v1h-1zM26 21h1v1h-1zM27 21h1v1h-1zM29 21h1v1h-1zM30 21h1v1h-1zM31 21h1v1h-1zM32 21h1v1h-1zM2 22h1v1h-1zM5 22h1v1h-1zM6 22h1v1h-1zM7 22h1v1h-1zM8 22h1v1h-1zM9 22h1v1h-1zM10 22h1v1h-1zM11 22h1v1h-1zM12 22h1v1h-1zM13 22h1v1h-1zM14 22h1v1h-1zM15 22h1v1h-1zM16 22h1v1h-1zM20 22h1v1h-1zM23 22h1v1h-1zM27 22h1v1h-1zM29 22h1v1h-1zM30 22h1v1h-1zM31 22h1v1h-1zM33 22h1v1h-1zM34 22h1v1h-1zM2 23h1v1h-1zM3 23h1v1h-1zM6 23h1v1h-1zM14 23h1v1h-1zM15 23h1v1h-1zM17 23h1v1h-1zM18 23h1v1h-1zM19 23h1v1h-1zM22 23h1v1h-1zM23 23h1v1h-1zM24 23h1v1h-1zM25 23h1v1h-1zM28 23h1v1h-1zM32 23h1v1h-1zM34 23h1v1h-1zM2 24h1v1h-1zM4 24h1v1h-1zM6 24h1v1h-1zM7 24h1v1h-1zM8 24h1v1h-1zM12 24h1v1h-1zM13 24h1v1h-1zM16 24h1v1h-1zM20 24h1v1h-1zM21 24h1v1h-1zM23 24h1v1h-1zM24 24h1v1h-1zM26 24h1v1h-1zM27 24h1v1h-1zM28 24h1v1h-1zM30 24h1v1h-1zM31 24h1v1h-1zM33 24h1v1h-1zM2 25h1v1h-1zM4 25h1v1h-1zM7 25h1v1h-1zM14 25h1v1h-1zM16 25h1v1h-1zM18 25h1v1h-1zM20 25h1v1h-1zM21 25h1v1h-1zM22 25h1v1h-1zM23 25h1v1h-1zM26 25h1v1h-1zM27 25h1v1h-1zM30 25h1v1h-1zM31 25h1v1h-1zM32 25h1v1h-1zM33 25h1v1h-1zM2 26h1v1h-1zM4 26h1v1h-1zM5 26h1v1h-1zM6 26h1v1h-1zM8 26h1v1h-1zM9 26h1v1h-1zM10 26h1v1h-1zM13 26h1v1h-1zM15 26h1v1h-1zM16 26h1v1h-1zM19 26h1v1h-1zM21 26h1v1h-1zM22 26h1v1h-1zM24 26h1v1h-1zM26 26h1v1h-1zM27 26h1v1h-1zM28 26h1v1h-1zM29 26h1v1h-1zM30 26h1v1h-1zM31 26h1v1h-1zM33 26h1v1h-1zM34 26h1v1h-1zM10 27h1v1h-1zM11 27h1v1h-1zM14 27h1v1h-1zM19 27h1v1h-1zM21 27h1v1h-1zM26 27h1v1h-1zM30 27h1v1h-1zM32 27h1v1h-1zM34 27h1v1h-1zM2 28h1v1h-1zM3 28h1v1h-1zM4 28h1v1h-1zM5 28h1v1h-1zM6 28h1v1h-1zM7 28h1v1h-1zM8 28h1v1h-1zM11 28h1v1h-1zM12 28h1v1h-1zM13 28h1v1h-1zM15 28h1v1h-1zM16 28h1v1h-1zM17 28h1v1h-1zM19 28h1v1h-1zM22 28h1v1h-1zM24 28h1v1h-1zM25 28h1v1h-1zM26 28h1v1h-1zM28 28h1v1h-1zM30 28h1v1h-1zM32 28h1v1h-1zM33 28h1v1h-1zM2 29h1v1h-1zM8 29h1v1h-1zM10 29h1v1h-1zM11 29h1v1h-1zM12 29h1v1h-1zM13 29h1v1h-1zM15 29h1v1h-1zM19 29h1v1h-1zM20 29h1v1h-1zM25 29h1v1h-1zM26 29h1v1h-1zM30 29h1v1h-1zM31 29h1v1h-1zM32 29h1v1h-1zM33 29h1v1h-1zM34 29h1v1h-1zM2 30h1v1h-1zM4 30h1v1h-1zM5 30h1v1h-1zM6 30h1v1h-1zM8 30h1v1h-1zM10 30h1v1h-1zM12 30h1v1h-1zM16 30h1v1h-1zM17 30h1v1h-1zM18 30h1v1h-1zM22 30h1v1h-1zM23 30h1v1h-1zM24 30h1v1h-1zM26 30h1v1h-1zM27 30h1v1h-1zM28 30h1v1h-1zM29 30h1v1h-1zM30 30h1v1h-1zM31 30h1v1h-1zM2 31h1v1h-1zM4 31h1v1h-1zM5 31h1v1h-1zM6 31h1v1h-1zM8 31h1v1h-1zM10 31h1v1h-1zM14 31h1v1h-1zM17 31h1v1h-1zM20 31h1v1h-1zM27 31h1v1h-1zM30 31h1v1h-1zM32 31h1v1h-1zM34 31h1v1h-1zM2 32h1v1h-1zM4 32h1v1h-1zM5 32h1v1h-1zM6 32h1v1h-1zM8 32h1v1h-1zM10 32h1v1h-1zM11 32h1v1h-1zM14 32h1v1h-1zM15 32h1v1h-1zM16 32h1v1h-1zM17 32h1v1h-1zM18 32h1v1h-1zM22 32h1v1h-1zM26 32h1v1h-1zM27 32h1v1h-1zM28 32h1v1h-1zM29 32h1v1h-1zM2 33h1v1h-1zM8 33h1v1h-1zM16 33h1v1h-1zM17 33h1v1h-1zM23 33h1v1h-1zM24 33h1v1h-1zM25 33h1v1h-1zM30 33h1v1h-1zM31 33h1v1h-1zM32 33h1v1h-1zM2 34h1v1h-1zM3 34h1v1h-1zM4 34h1v1h-1zM5 34h1v1h-1zM6 34h1v1h-1zM7 34h1v1h-1zM8 34h1v1h-1zM10 34h1v1h-1zM11 34h1v1h-1zM12 34h1v1h-1zM13 34h1v1h-1zM17 34h1v1h-1zM19 34h1v1h-1zM22 34h1v1h-1zM25 34h1v1h-1zM26 34h1v1h-1zM27 34h1v1h-1zM29 34h1v1h-1zM33 34h1v1h-1z" fill="#16181D"/></svg>
+    <div>
+      <h2>Start here: scan this code with your phone's camera</h2>
+      <p style="margin:0 0 8px">Open your Camera app, point it at the code, and tap the link that pops up. It opens our classroom apps site. Already reading this on your phone? Just tap the address:</p>
+      <a class="url" href="https://mrab-asdk12.github.io/classroom-apps/">mrab-asdk12.github.io/classroom-apps</a>
+      <div class="time"><span>iPhone or iPad: use Safari</span><span>Android: use Chrome</span><span>Free · no account · no login</span></div>
+    </div>
   </div>
 
   <article class="step">
     <div>
-      <h2><span class="num">1</span>Open the app and bookmark it</h2>
-      <p>In your browser, go to:</p>
-      <p><a class="url" href="https://mrab-asdk12.github.io/classroom-apps/behavior-log/">mrab-asdk12.github.io/classroom-apps/behavior-log</a></p>
-      <p>Bookmark the page so you open it the same way every time. The first time, it says your class list is empty. That's expected.</p>
-      <div class="warn"><b>Don't use a private or incognito window.</b> Your records would disappear when you close it.</div>
-      <div class="tip"><b>Chrome or Edge on a laptop is the safest choice.</b> Safari can clear a website's saved records if you go a week or more without opening it.</div>
+      <h2><span class="num">1</span>Open the Behavior Log</h2>
+      <p>On the classroom apps site, scroll down to the card called <b>PBIS &amp; Behavior Log</b> and tap <span class="key">Open Behavior Log</span>.</p>
+      <div class="warn"><b>Important:</b> do the next step <i>from the Behavior Log page</i>, not from the main site. Otherwise your home-screen icon will open the list of all the apps instead.</div>
     </div>
-    <div class="pic"><img class="shot" src="img/laptop-first-open.png" alt="The PBIS tab with an empty class list and an Add students button"><p class="cap">What you'll see the first time.</p></div>
+    <div class="pic"><img class="shot" src="img/1-site-card.png" alt="The PBIS and Behavior Log card on the classroom apps site, with its Open Behavior Log button"><p class="cap">Look for this card.</p></div>
   </article>
+
   <article class="step">
     <div>
-      <h2><span class="num">2</span>Add your class</h2>
+      <h2><span class="num">2</span>Add it to your Home Screen</h2>
+      <div class="two">
+        <div class="device"><h3>iPhone or iPad (Safari)</h3>
+          <ol>
+            <li>Tap <span class="key">•••</span> next to the address bar, then tap <b>Share</b>.<br><span style="font-size:15px;color:var(--muted)">Older iPhones: tap the Share button <span class="key">⬆︎</span> at the bottom of the screen.</span></li>
+            <li>Scroll down and tap <b>Add to Home Screen</b>.</li>
+            <li>Make sure <b>Open as Web App</b> is <b>on</b> (green), if you see it.</li>
+            <li>The name should read <b>HOWL Log</b>. Tap <b>Add</b>.</li>
+          </ol></div>
+        <div class="device"><h3>Android (Chrome)</h3>
+          <ol>
+            <li>Tap <span class="key">⋮</span> in the top-right corner.</li>
+            <li>Tap <b>Add to home screen</b>.</li>
+            <li>Tap <b>Install</b> (or <b>Add</b>).</li>
+            <li>If asked, tap <b>Add</b> again to place the icon.</li>
+          </ol></div>
+      </div>
+      <p>The HOWL Log icon now appears on your Home Screen with your other apps. You can drag it into your dock so it's always one tap away.</p>
+    </div>
+    <div class="pic"><div class="homeicon"><img src="../icons/icon-180.png" alt="The HOWL Log app icon: a wolf howling at a yellow moon"><span>HOWL Log</span></div><p class="cap">Your new Home Screen icon.</p></div>
+  </article>
+
+  <article class="step noimg">
+    <div>
+      <h2><span class="num">3</span>Close the browser</h2>
+      <p>Close the Safari or Chrome tab with the Behavior Log in it. You won't use the browser for this again.</p>
+      <div class="tip"><b>Why?</b> On an iPhone, the Home Screen icon keeps its own records, separate from Safari. A class set up in Safari won't show up in the icon. Closing the tab keeps you from setting up your class in the wrong place.</div>
+    </div>
+  </article>
+
+  <article class="step">
+    <div>
+      <h2><span class="num">4</span>Open HOWL Log from the icon</h2>
+      <p>Go to your Home Screen and tap the <b>HOWL Log</b> icon. It opens full-screen, like any other app.</p>
+      <p>The first time, it says your class list is empty. That's expected.</p>
+      <div class="good"><b>From now on,</b> always open the Behavior Log from this icon.</div>
+    </div>
+    <div class="pic"><img class="shot" src="img/3-first-open.png" alt="The app's PBIS tab showing an empty class list and an Add students button"><p class="cap">What you'll see the first time.</p></div>
+  </article>
+
+  <article class="step">
+    <div>
+      <h2><span class="num">5</span>Add your students</h2>
       <ol>
         <li>Tap <span class="key">Add students</span>, or the <b>Setup</b> tab.</li>
-        <li>Type a <b>Class name</b>.</li>
-        <li>Under <b>Students</b>, type or paste names, <b>one per line</b>.</li>
+        <li>Under <b>Class name</b>, type something like <i>Room 12 · 3rd grade</i>.</li>
+        <li>Under <b>Students</b>, type or paste your names, <b>one per line</b>.</li>
         <li>Tap <span class="key">Add these students</span>. Tap <span class="key">Sort A–Z</span> if you'd like them alphabetical.</li>
       </ol>
-      <div class="tip"><b>For now, use made-up names.</b> If the app is approved, use a first name and last initial (such as <i>Maya R.</i>), or a code if the District prefers. Never enter full names, birthdays or ID numbers.</div>
+      <div class="tip"><b>Protect student privacy:</b> use a first name and last initial (for example, <i>Maya R.</i>), or student numbers, following ASD guidelines. Never enter full names, birthdays or ID numbers.</div>
+      <p style="margin-top:10px">Tip: you can copy names from a class roster on your computer, email them to yourself, and paste them on your phone.</p>
     </div>
-    <div class="pic"><img class="shot" src="img/laptop-add-students.png" alt="The Setup tab with a practice class name and made-up student names"><p class="cap">Made-up names, one per line.</p></div>
+    <div class="pic"><img class="shot" src="img/4a-paste.png" alt="The Setup tab with a class name and student names pasted into the Students box"><p class="cap">Paste names, one per line.</p></div>
   </article>
+
   <article class="step">
     <div>
-      <h2><span class="num">3</span>Check the behavior lists</h2>
+      <h2><span class="num">6</span>Check the behavior lists</h2>
       <p>Scroll down on the Setup tab:</p>
       <ul>
-        <li><b>PBIS expectations</b> are already set to HOWL: <i>Help Each Other, Own Your Actions, Work Safely, Listen and Learn</i>.</li>
-        <li><b>Infraction types</b> are the behaviors you correct. Edit a name in place, tap <span class="key">×</span> to remove one, or type a new one and tap <span class="key">Add</span>.</li>
-        <li><b>Levels</b> show how serious an infraction was.</li>
+        <li><b>PBIS expectations</b> are already set to HOWL: <i>Help Each Other, Own Your Actions, Work Safely, Listen and Learn</i>. These are the green buttons.</li>
+        <li><b>Infraction types</b> are the behaviors you correct, such as <i>Off task</i> or <i>Talking out of turn</i>. Tap a name to edit it, tap <span class="key">×</span> to remove one, or type a new one and tap <span class="key">Add</span>.</li>
+        <li><b>Levels</b> show how serious an infraction was (for example, Minor, Moderate, Major).</li>
       </ul>
       <p>Changes save as you go. There's no Save button.</p>
     </div>
-    <div class="pic"><img class="shot" src="img/laptop-lists.png" alt="The PBIS expectations, infraction types and levels on the Setup tab"><p class="cap">Edit the lists to fit your class.</p></div>
+    <div class="pic"><img class="shot" src="img/5-setup-lists.png" alt="The PBIS expectations and infraction types lists on the Setup tab"><p class="cap">Edit any list to fit your class.</p></div>
   </article>
+
   <article class="step">
     <div>
-      <h2><span class="num">4</span>Record a behavior</h2>
+      <h2><span class="num">7</span>Record a behavior</h2>
       <p>Go to the <b>PBIS</b> tab and tap a student's name.</p>
       <ul>
         <li><b>Positive:</b> tap a green HOWL button. One tap saves it.</li>
-        <li><b>Infraction:</b> tap the red <b>Behavior log</b> bar, then what happened, then how serious it was.</li>
+        <li><b>Infraction:</b> tap the red <b>Behavior log</b> bar under the green buttons, tap what happened, then tap how serious it was.</li>
       </ul>
-      <p>The time is saved automatically. Right after you save, you can tap <span class="key">Undo</span> or <span class="key">✎ Note</span>.</p>
-      <div class="warn"><b>Keep notes brief and factual.</b> Leave out health, family and special education information, and other students' names.</div>
-      <p style="margin-top:10px">Lock your screen when you step away. Anyone at your unlocked device can open the app and see your records. Keep it off the projector, too.</p>
+      <p>The time is saved automatically. Each card shows the student's <b style="color:var(--green)">★ HOWL stars</b> for today and a colored dot for every infraction. A gray <b>☆</b> means that student hasn't been acknowledged yet today.</p>
+      <div class="tip"><b>Made a mistake?</b> Right after you save, a bar appears at the bottom with <span class="key">Undo</span> and <span class="key">✎ Note</span>. Tap Note to add a detail, such as <i>"helped a new student find the library."</i></div>
     </div>
-    <div class="pic"><img class="shot" src="img/laptop-record.png" alt="A made-up student selected, with four green HOWL buttons and a red Behavior log bar"><p class="cap">Green for HOWL. Red opens the behavior log.</p></div>
+    <div class="pic"><img class="shot" src="img/7-sheet.png" alt="After tapping a student: four green HOWL buttons with a red Behavior log bar underneath"><p class="cap">Green for HOWL. Red opens the behavior log.</p></div>
   </article>
+
   <article class="step">
     <div>
-      <h2><span class="num">5</span>Check your PBIS data</h2>
+      <h2><span class="num">8</span>Check your PBIS data</h2>
       <p>The <b>PBIS data</b> tab shows:</p>
       <ul>
-        <li><b>Today's ratio</b> of positive to corrective, with a goal of about <b>5 to 1</b>.</li>
-        <li><b>Acknowledged today:</b> who hasn't had a positive yet.</li>
-        <li><b>Today's log:</b> every entry. Tap <span class="key">✎</span> to edit a note or <span class="key">×</span> to delete an entry.</li>
+        <li><b>Today's ratio</b> of positive to corrective. PBIS aims for about <b>5 positives for every correction</b>, and the bar shows how close you are.</li>
+        <li><b>Acknowledged today:</b> which students haven't had a positive yet.</li>
+        <li><b>Today's log:</b> every entry. Tap <span class="key">✎</span> to add or edit a note, or <span class="key">×</span> to delete an entry.</li>
       </ul>
-      <p><b>History</b> and <b>Trends</b> show any student or date range. <span class="key">Download spreadsheet</span> makes a report for a family conference or your PBIS team. Before you share one with a family, choose their child so it holds no one else's records.</p>
+      <p><b>History</b> and <b>Trends</b> show any student or date range, and <b>Download spreadsheet</b> makes an Excel file you can open in Excel or Google Sheets for parent meetings or your PBIS team.</p>
     </div>
-    <div class="pic"><img class="shot" src="img/laptop-data.png" alt="The PBIS data tab showing the ratio, who has been acknowledged, and the log, for made-up students"><p class="cap">Your ratio and who still needs a positive.</p></div>
+    <div class="pic"><img class="shot" src="img/9-data.png" alt="The PBIS data tab showing today's ratio, who has been acknowledged, and today's log"><p class="cap">Your ratio and who still needs a positive.</p></div>
   </article>
+
   <article class="step noimg">
     <div>
-      <h2><span class="num">6</span>Back up to approved storage only</h2>
-      <p>Your records exist only in this browser on this device. If the device is lost or the browser's data is cleared, they're gone unless you have a backup.</p>
-      <ol>
-        <li>On the <b>Setup</b> tab, scroll to <b>Backup and restore</b>.</li>
-        <li>Tap <span class="key">Download backup file</span>.</li>
-        <li>Move the file from Downloads to <b>district-approved storage</b>, then delete the copy in Downloads.</li>
-      </ol>
-      <div class="warn"><b>Never email a backup or spreadsheet to yourself</b>, and never save one to a personal account such as your own Google Drive or iCloud. These files aren't encrypted. The <span class="key">Copy backup text</span> button makes the same kind of copy, so the same rule applies.</div>
-      <p style="margin-top:10px">The District will need to tell us where backups should be kept. This guide will name the place once we know. The spreadsheet is a report only. It can't be loaded back into the app.</p>
-    </div>
-  </article>
-  <article class="step noimg">
-    <div>
-      <h2><span class="num">7</span>Clear your records at the end of the year</h2>
-      <p>Delete your records at the end of the school year, or on the schedule the District sets. That includes any backups and spreadsheets.</p>
-      <p>To clear the app, open your browser's settings and delete the saved site data for <b>mrab-asdk12.github.io</b>. This can't be undone.</p>
-      <div class="tip"><b>Good to know:</b> this also clears anything saved in that browser by the other classroom apps on the same site, such as Job Wheel.</div>
+      <h2><span class="num">9</span>Keep your records safe</h2>
+      <p>Your records are saved <b>only on this phone, in the HOWL Log icon</b>. Nothing is sent to the website or anyone else. That keeps student data private, but it also means:</p>
+      <ul>
+        <li><b>Back up every week or two.</b> Scroll to <b>Backup and restore</b> at the bottom of the Setup tab (or tap <i>Back up or restore your records</i> on the PBIS data tab). Either:
+          <ul><li>tap <span class="key">Download backup file</span>. On an iPhone this opens the Share menu, so choose <b>Save to Files</b> or Google Drive. Or:</li>
+          <li>tap <span class="key">Copy backup text</span> and paste it into an email to yourself or a Google Doc.</li></ul></li>
+        <li><b>The spreadsheet is a report, not a backup.</b> <span class="key">Download spreadsheet</span> on History and Trends is for reading in Excel or Google Sheets. The app can't load it back in.</li>
+        <li><b>Don't delete the Home Screen icon.</b> On an iPhone, deleting it can erase the records saved with it.</li>
+        <li><b>Each device keeps its own records.</b> Entries on your phone won't appear on your laptop or iPad. Pick one device for logging.</li>
+        <li><b>New phone?</b> Set up the icon again (steps 1–4), then use <span class="key">Restore from a backup file</span> or <span class="key">Paste backup text</span> on the Setup tab.</li>
+      </ul>
     </div>
   </article>
 
   <section class="more">
-    <h2>Questions</h2>
-    <details><summary>I already set it up on my phone. What now?</summary><p>Please stop adding real student information there. If you have already entered some, don't email it or move it to another device. Check with Mr. AB before you delete anything, so we can find out how the District wants it handled. If you only used made-up names, you can simply remove the icon.</p></details>
-    <details><summary>Who can see what I enter?</summary><p>Anyone who can open the app on your unlocked device. Records aren't sent to the website, to other teachers or to the person who made the app. They leave your device only if you download or copy them.</p></details>
-    <details><summary>My class list disappeared.</summary><p>You may be in a different browser, a private window, or a different device or login. Go back to the bookmark in the browser you started with. If the browser's data was cleared, restore your last backup from the Setup tab.</p></details>
-    <details><summary>Can I move my class to a different district device?</summary><p>Yes. Save a backup to district-approved storage, open the app on the new device, and choose <b>Restore from a backup file</b> on the Setup tab. Restoring replaces whatever is already there. Then clear the records from the old device.</p></details>
-    <details><summary>Does this replace official discipline reporting?</summary><p>No. It's a classroom tool. Keep using the District's systems for official records and referrals.</p></details>
+    <h2>If something goes wrong</h2>
+    <details><summary>My class list disappeared.</summary><p>You probably opened the Behavior Log in the browser instead of from the HOWL Log icon, or on a different device. Close the browser and open the icon. Your class should be there. If you set up your class in the browser by mistake, add it again in the icon, or tap <b>Copy backup text</b> in the browser, then <b>Paste backup text</b> in the icon.</p></details>
+    <details><summary>I don't see "Add to Home Screen."</summary><p>The QR code may have opened inside another app, such as a camera or Google app viewer. Open the link in <b>Safari</b> (iPhone/iPad) or <b>Chrome</b> (Android) and try again. On an iPhone, look for it in the Share menu, and scroll all the way down.</p></details>
+    <details><summary>My icon opens the list of all the apps instead of the Behavior Log.</summary><p>The icon was added from the main site instead of the Behavior Log page. Press and hold the icon to remove it, open the Behavior Log page, and do step 2 again.</p></details>
+    <details><summary>Can I use it on my laptop or a classroom iPad too?</summary><p>Yes. Open the same link there, but remember each device keeps separate records. A backup from one device can be restored on another to copy everything over, but restoring replaces what's already on that device.</p></details>
   </section>
 </main>
 <footer class="wrap">HOWL Log is part of <a href="../../">A Bespoke Suite of Apps</a> · free classroom tools. <span class="noprint">· <a href="javascript:print()">Print this guide</a></span></footer>
